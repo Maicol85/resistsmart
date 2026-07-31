@@ -430,7 +430,7 @@
             <option value="">Seleccionar...</option>
           </select>
         </div>
-        <div><label>Gramos consumidos</label><input type="number" id="c-gramos" placeholder="Ej: 150" step="0.01"></div>
+        <div><label>Cantidad consumida (<span id="c-unidad-label">g</span>)</label><input type="number" id="c-gramos" placeholder="Ej: 150" step="0.01"><div id="c-unidad-warn" style="font-size:11px;color:var(--red,#C0392B);margin-top:4px"></div></div>
         <div><label>DDD OMS (precargado)</label><input type="text" id="c-ddd-display" readonly style="background:#f5f7fa;color:var(--text-muted)"></div>
         <div><label>DDD calculados</label><input type="text" id="c-ddd-calc" readonly style="background:#f5f7fa;color:var(--green);font-weight:700"></div>
       </div>
@@ -984,7 +984,8 @@
         <select id="prot-tipo" onchange="renderProtocolo()" style="margin-bottom:12px">
           <option value="">Seleccionar tipo...</option>
           <option value="metalo-entero">Enterobacterales productores de metalo-carbapenemasa (NDM/VIM)</option>
-          <option value="kpc-oxa48">Enterobacterales KPC u OXA-48</option>
+          <option value="kpc">Enterobacterales productores de KPC</option>
+          <option value="oxa48">Enterobacterales productores de OXA-48-like</option>
           <option value="pseudo-metalo">Pseudomonas aeruginosa productora de metalo-carbapenemasa</option>
           <option value="acinetobacter">Acinetobacter baumannii resistente a carbapenémicos (OXA/NDM)</option>
         </select>
@@ -1055,21 +1056,28 @@
         <div class="alert-icon">⚡</div>
         <div><strong>Condición clínica:</strong> Shock séptico + condición epidemiológica (colonización previa ≤6 meses, u hospitalización &gt;1 semana en UCI con prevalencia 10-20%, o brote activo)</div>
       </div>
-      <div class="grid-2" style="margin-top:12px">
-        <div style="background:var(--green-pale);border-radius:10px;padding:14px;border:1px solid #A8D5BC">
-          <div style="font-size:12px;font-weight:700;color:var(--green);margin-bottom:6px">PRIMERA OPCIÓN</div>
-          <div style="font-size:14px;font-weight:700">Meropenem i/v</div>
-          <div style="font-size:13px">+ Colistina i/v</div>
-          <div style="font-size:13px">+ Fosfomicina i/v</div>
+      <div style="font-size:12px;font-weight:700;color:var(--navy);margin:12px 0 6px">Árbol de decisión según mecanismo de resistencia (IDSA AMR 2026)</div>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <div style="background:var(--green-pale);border-radius:10px;padding:12px;border:1px solid #A8D5BC">
+          <div style="font-size:13px;font-weight:700">Riesgo KPC conocido</div>
+          <div style="font-size:13px">→ Ceftazidima-avibactam empírico si disponible</div>
         </div>
-        <div style="background:var(--blue-pale);border-radius:10px;padding:14px;border:1px solid #90B8DC">
-          <div style="font-size:12px;font-weight:700;color:#2060A0;margin-bottom:6px">ALTERNATIVA</div>
-          <div style="font-size:14px;font-weight:700">Tigeciclina i/v</div>
-          <div style="font-size:13px">+ Fosfomicina i/v</div>
-          <div style="font-size:13px">+ Aminoglucósido i/v</div>
-          <div style="font-size:11px;color:var(--text-muted);margin-top:6px">*Preferible en alta prevalencia de resistencia a colistina</div>
+        <div style="background:var(--green-pale);border-radius:10px;padding:12px;border:1px solid #A8D5BC">
+          <div style="font-size:13px;font-weight:700">Riesgo NDM/MBL conocido</div>
+          <div style="font-size:13px">→ Cefiderocol si disponible</div>
+          <div style="font-size:13px">→ Aztreonam + ceftazidima-avibactam como alternativa</div>
+        </div>
+        <div style="background:var(--green-pale);border-radius:10px;padding:12px;border:1px solid #A8D5BC">
+          <div style="font-size:13px;font-weight:700">Riesgo CRAB conocido</div>
+          <div style="font-size:13px">→ Sulbactam-durlobactam + carbapenem (imipenem o meropenem) si disponible</div>
+        </div>
+        <div style="background:var(--blue-pale);border-radius:10px;padding:12px;border:1px solid #90B8DC">
+          <div style="font-size:13px;font-weight:700">Mecanismo desconocido / sin microbiología previa</div>
+          <div style="font-size:13px">→ Carbapenem en dosis optimizadas + cobertura adicional según epidemiología local</div>
+          <div style="font-size:13px">→ Desescalar urgentemente al disponer de AST</div>
         </div>
       </div>
+      <div style="font-size:11px;color:var(--text-muted);margin-top:10px">Ampliar cobertura MDR solo cuando existe riesgo epidemiológico concreto (SSC 2026). Desescalar en cuanto sea posible. Consulta a Infectología.</div>
     </div>
   </div>
 
@@ -1478,12 +1486,13 @@
         La app detecta las columnas automáticamente.
       </p>
       <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
-        <label class="btn btn-primary" style="cursor:pointer">
+        <label class="btn btn-primary" id="excel-label" style="cursor:pointer">
           📂 Seleccionar archivo Excel
           <input type="file" id="excel-input" accept=".xlsx,.xls,.csv" style="display:none" onchange="importarExcel(this)">
         </label>
-        <button class="btn btn-secondary" onclick="descargarPlantilla()">⬇ Descargar plantilla Excel</button>
+        <button class="btn btn-secondary" id="btn-plantilla" onclick="descargarPlantilla()">⬇ Descargar plantilla Excel</button>
         <span id="excel-msg" style="font-size:13px;color:var(--green)"></span>
+        <span id="xlsx-unavail" style="font-size:12px;color:var(--red,#C0392B);display:none">Función Excel no disponible en esta versión. Usar importación CSV.</span>
       </div>
       <!-- Preview importación -->
       <div id="excel-preview" style="display:none;margin-top:16px">
@@ -2239,7 +2248,7 @@
           <div style="background:var(--green-pale);border-radius:10px;padding:14px;border-left:4px solid var(--green)">
             <strong>🎯 Indicadores clave para presentar al CCI:</strong>
             <ul style="margin:8px 0 0 16px;line-height:2;font-size:12px">
-              <li>% AWaRe Acceso (meta ≥60%)</li>
+              <li>% AWaRe Acceso (meta institucional configurable · meta global WHO 2030 ≥70%)</li>
               <li>Densidad carbapenémicos (DDD/100 d-P)</li>
               <li>% desescalamiento (meta &gt;40%)</li>
               <li>Gérmenes MDR del mes</li>
@@ -2406,6 +2415,32 @@ window.onerror = function(msg, src, line, col, err){
 };
 window.addEventListener('unhandledrejection', e=>{ e.preventDefault(); console.warn('Promise error:', e.reason); });
 
+// FIX 7 — Escape de HTML para datos externos interpolados en innerHTML
+function esc(s){
+  return String(s==null?'':s)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+// FIX 8 — Neutralizar inyección de fórmulas en CSV (=, +, -, @, tab, CR)
+function escapeCsvCell(val){
+  const s = String(val==null?'':val);
+  if(/^[=+\-@\t\r]/.test(s)) return '"\'' + s.replace(/"/g,'""') + '"';
+  if(s.includes(',')||s.includes('"')||s.includes('\n')) return '"' + s.replace(/"/g,'""') + '"';
+  return s;
+}
+// FIX 10 — Lectura centralizada de localStorage con fallback ante datos corruptos
+function safeRSLoad(key, fallback){
+  try {
+    const raw = localStorage.getItem(key);
+    if(raw == null) return fallback;
+    const data = JSON.parse(raw);
+    return data != null ? data : fallback;
+  } catch(e){
+    console.warn('ResistSmart: corrupto en', key, e);
+    return fallback;
+  }
+}
+
 // ══════════════════════════════════════════════════════
 // DATOS: Vademécum ATB con AWaRe y DDD-OMS
 // ══════════════════════════════════════════════════════
@@ -2453,7 +2488,7 @@ const AWARE_TEXT = { 'Acceso':'#155724','Control':'#856404','Reserva':'#721C24' 
 // ══════════════════════════════════════════════════════
 let estado = {
   mesActivo: '2026-07',
-  config: { inst:'GREMEDA', ciudad:'Artigas, Uruguay', awareMeta:60, desescMeta:40 },
+  config: { inst:'GREMEDA', ciudad:'Artigas, Uruguay', awareMeta:70, desescMeta:40 },
   consumo: [],    // { mes, servicio, atb, aware, gramos, dddOms, dddTot, diasP, dddDen }
   auditorias: [], // { fecha, hc, edad, servicio, foco, atb, duracion, indicacion, espectro, durEval, desesc, micro, germen, obs }
   cultivos: [],   // { fecha, servicio, muestra, germen, mecanismo, carbaSens, hc }
@@ -2466,8 +2501,8 @@ let estado = {
 };
 
 function cargarEstado(){
-  const raw = localStorage.getItem('resistsmart_gremeda');
-  if(raw){ try{ Object.assign(estado, JSON.parse(raw)); }catch(e){} }
+  const data = safeRSLoad('resistsmart_gremeda', null);
+  if(data && typeof data==='object'){ Object.assign(estado, data); }
   actualizarUI();
 }
 function guardarEstado(){
@@ -2539,6 +2574,19 @@ function popularSelectATB(){
 // ══════════════════════════════════════════════════════
 let chartServicios=null, chartAwareMain=null;
 
+// FIX 4 — Agregación correcta de densidades DDD/100 días-paciente (WHO GLASS-AMU):
+// nunca sumar densidades; sumar numeradores (DDD absolutas) y denominadores (días-paciente) por separado.
+function diasPacienteInst(records){
+  const seen={}; let tot=0;
+  records.forEach(c=>{ const k=(c.servicio||'')+'|'+(c.mes||''); if(!(k in seen)){ seen[k]=1; tot+=(parseFloat(c.diasP)||0); } });
+  return tot;
+}
+function densidadInst(records){
+  const num=records.reduce((s,c)=>s+(parseFloat(c.dddTot)||0),0);
+  const den=diasPacienteInst(records);
+  return den>0 ? (num/den)*100 : 0;
+}
+
 function renderDashboard(){
   const mes = estado.mesActivo;
   const consumoMes = estado.consumo.filter(c=>c.mes===mes);
@@ -2556,13 +2604,14 @@ function renderDashboard(){
   if(bar){ bar.style.width = (pctAcceso||0)+'%'; bar.className = 'progress-fill ' + (pctAcceso===null?'fill-green':pctAcceso>=meta?'fill-green':pctAcceso>=meta*.8?'fill-amber':'fill-red'); }
   if(kAware) kAware.className = 'kpi ' + (pctAcceso===null?'':pctAcceso>=meta?'good':pctAcceso>=meta*.8?'alert':'danger');
   const kpiAwMeta = document.getElementById('kpi-aware-meta');
-  if(kpiAwMeta) kpiAwMeta.innerHTML = pctAcceso!==null
-    ? '<span class="'+(pctAcceso>=meta?'trend-ok':'trend-up')+'">'+(pctAcceso>=meta?'✅ Meta OMS cumplida':'⚠️ Meta OMS: '+meta+'%')+'</span>'
-    : '<span class="trend-ok">— Sin datos</span>';
+  if(kpiAwMeta) kpiAwMeta.innerHTML = (pctAcceso!==null
+    ? '<span class="'+(pctAcceso>=meta?'trend-ok':'trend-up')+'">'+(pctAcceso>=meta?'✅ Meta institucional cumplida':'⚠️ Meta institucional: '+meta+'%')+'</span>'
+    : '<span class="trend-ok">— Sin datos</span>')
+    + '<div style="font-size:10px;color:var(--text-muted);margin-top:2px">Meta global WHO 2030: ≥70% Access (WHO/UN AMR 2024–2030)</div>';
 
   // Carbapenémicos
   const carbaDDD = consumoMes.filter(c=>['Meropenem','Imipenem-cilastatina','Ertapenem'].includes(c.atb));
-  const carbaVal = carbaDDD.length>0 ? carbaDDD.reduce((s,c)=>s+c.dddDen,0).toFixed(1) : null;
+  const carbaVal = carbaDDD.length>0 ? densidadInst(carbaDDD).toFixed(1) : null;
   document.getElementById('kpi-carba-val').textContent = carbaVal||'—';
   const kCarba = document.getElementById('kpi-carba');
   if(kCarba) kCarba.className = 'kpi' + (carbaVal===null?'':parseFloat(carbaVal)>5?' danger':parseFloat(carbaVal)>2?' alert':'');
@@ -2597,13 +2646,15 @@ function renderDashboard(){
     topDiv.innerHTML='<div class="empty-state"><div class="empty-icon">💊</div><p>Registrá el consumo del mes en el módulo Consumo ATB</p></div>';
   } else {
     const agrup = {};
-    consumoMes.forEach(c=>{ if(!agrup[c.atb]) agrup[c.atb]={aware:c.aware,ddd:0}; agrup[c.atb].ddd+=c.dddDen; });
+    const denInst = diasPacienteInst(consumoMes);
+    consumoMes.forEach(c=>{ if(!agrup[c.atb]) agrup[c.atb]={aware:c.aware,ddd:0}; agrup[c.atb].ddd+=(parseFloat(c.dddTot)||0); });
+    Object.values(agrup).forEach(d=>{ d.ddd = denInst>0 ? (d.ddd/denInst)*100 : 0; });
     const sorted = Object.entries(agrup).sort((a,b)=>b[1].ddd-a[1].ddd).slice(0,6);
     topDiv.innerHTML = `<table><thead><tr><th>Antibiótico</th><th>AWaRe</th><th>DDD/100 d-P</th></tr></thead><tbody>
       ${sorted.map(([n,d])=>`<tr><td><strong>${n}</strong></td>
         <td><span class="tag" style="background:${AWARE_BG[d.aware]};color:${AWARE_TEXT[d.aware]}">${d.aware}</span></td>
         <td>${d.ddd.toFixed(1)}</td></tr>`).join('')}
-    </tbody></table>`;
+    </tbody></table><p style="font-size:11px;color:var(--text-muted);margin-top:8px">DDD/100 días-paciente calculado sobre numerador y denominador agregados (WHO GLASS-AMU methodology).</p>`;
   }
 
   // Gérmenes
@@ -2627,7 +2678,7 @@ function renderAlertas(consumoMes){
 
   // Carbapenémicos > 5 DDD/100
   const carbaItems = consumoMes.filter(c=>['Meropenem','Imipenem-cilastatina','Ertapenem'].includes(c.atb));
-  const totalCarba = carbaItems.reduce((s,c)=>s+c.dddDen,0);
+  const totalCarba = densidadInst(carbaItems);
   if(totalCarba>5) alertas.push({tipo:'danger', ico:'🚨', tit:'Alto consumo de carbapenémicos', desc:`${totalCarba.toFixed(1)} DDD/100 días-paciente (umbral: 5). Verificar indicaciones.`});
   else if(totalCarba>2) alertas.push({tipo:'warn', ico:'⚠️', tit:'Consumo moderado de carbapenémicos', desc:`${totalCarba.toFixed(1)} DDD/100 días-paciente. Monitorear.`});
 
@@ -2657,12 +2708,27 @@ let chartAwareRes=null, chartTend=null, chartAwareTend=null;
 // DCL1 consolidado abajo
 
 function calcDDD(){
-  const atbNom = document.getElementById('c-atb').value;
-  const gramos = parseFloat(document.getElementById('c-gramos').value)||0;
-  const atb = VADEMECUM.find(a=>a.nombre===atbNom);
-  if(!atb||!gramos){ document.getElementById('c-ddd-calc').value=''; return; }
-  const ddd = gramos/atb.ddd;
-  document.getElementById('c-ddd-calc').value = ddd.toFixed(1);
+  try {
+    const atbNom = document.getElementById('c-atb').value;
+    const cant = parseFloat(document.getElementById('c-gramos').value)||0;
+    const atb = VADEMECUM.find(a=>a.nombre===atbNom);
+    const warnEl = document.getElementById('c-unidad-warn');
+    if(warnEl) warnEl.textContent='';
+    if(!atb||!cant){ document.getElementById('c-ddd-calc').value=''; return; }
+    // Validación de unidades: colistina se ingresa en MUI, no en gramos (WHO ATC/DDD Index 2026)
+    if(atb.unidad==='MUI' && cant<1 && warnEl){
+      warnEl.textContent='⚠ Colistina: ingresar en MUI (millones de UI), no en gramos. DDD OMS = 9 MUI.';
+    }
+    // Sin conversión: cantidad y DDD ya están en la misma unidad si el input es correcto
+    const ddd = cant/atb.ddd;
+    document.getElementById('c-ddd-calc').value = ddd.toFixed(1);
+  } catch(e){
+    console.warn('ResistSmart calcDDD:', e);
+    const el=document.getElementById('c-ddd-calc');
+    if(el) el.value='';
+    const w=document.getElementById('c-unidad-warn');
+    if(w) w.textContent='⚠ No se pudo calcular. Verificar los datos ingresados. No utilizar para decisiones clínicas.';
+  }
 }
 
 function agregarConsumo(){
@@ -2675,7 +2741,7 @@ function agregarConsumo(){
   const atb = VADEMECUM.find(a=>a.nombre===atbNom);
   const dddTot = gramos/atb.ddd;
   const dddDen = (dddTot/diasP)*100;
-  estado.consumo.push({ mes, servicio:serv, atb:atbNom, aware:atb.aware, gramos, dddOms:atb.ddd, dddTot:+dddTot.toFixed(2), diasP, dddDen:+dddDen.toFixed(2) });
+  estado.consumo.push({ mes, servicio:serv, atb:atbNom, aware:atb.aware, gramos, unidad:atb.unidad||'g', dddOms:atb.ddd, dddTot:+dddTot.toFixed(2), diasP, dddDen:+dddDen.toFixed(2) });
   guardarEstado();
   renderConsumo();
   document.getElementById('c-msg').textContent='✅ Agregado';
@@ -2691,7 +2757,7 @@ function renderConsumo(){
     : rows.map((c,i)=>`<tr>
         <td>${c.mes}</td><td>${c.servicio}</td><td><strong>${c.atb}</strong></td>
         <td><span class="tag" style="background:${AWARE_BG[c.aware]};color:${AWARE_TEXT[c.aware]}">${c.aware}</span></td>
-        <td>${c.gramos}g</td><td>${c.dddOms}</td><td>${c.dddTot}</td><td><strong>${c.dddDen}</strong></td>
+        <td>${c.gramos}${c.unidad||'g'}</td><td>${c.dddOms}</td><td>${c.dddTot}</td><td><strong>${c.dddDen}</strong></td>
         <td><button class="btn btn-danger btn-sm" onclick="eliminarConsumo(${i})">✕</button></td>
       </tr>`).join('');
 }
@@ -2730,7 +2796,9 @@ function renderConsumoResumen(){
   cssDonut('chart-aware-res', awGr, awDat, {colors:[AWARE_COLORS['Acceso'],AWARE_COLORS['Control'],AWARE_COLORS['Reserva']]}); chartAwareRes=makeChart();
   // Top table
   const agrup={};
-  rows.forEach(c=>{ if(!agrup[c.atb]) agrup[c.atb]={aware:c.aware,ddd:0}; agrup[c.atb].ddd+=c.dddDen; });
+  const denRows = diasPacienteInst(rows);
+  rows.forEach(c=>{ if(!agrup[c.atb]) agrup[c.atb]={aware:c.aware,ddd:0}; agrup[c.atb].ddd+=(parseFloat(c.dddTot)||0); });
+  Object.values(agrup).forEach(d=>{ d.ddd = denRows>0 ? (d.ddd/denRows)*100 : 0; });
   const sorted = Object.entries(agrup).sort((a,b)=>b[1].ddd-a[1].ddd);
   document.getElementById('res-top-table').innerHTML = sorted.length===0
     ? '<div class="empty-state"><p>Sin datos</p></div>'
@@ -2746,8 +2814,7 @@ function renderConsumoTendencia(){
   const meses = [...new Set(estado.consumo.map(c=>c.mes))].sort();
   const densidad = meses.map(m=>{
     const r = estado.consumo.filter(c=>c.mes===m);
-    const tot = r.reduce((s,c)=>s+c.dddDen,0);
-    return +tot.toFixed(1);
+    return +densidadInst(r).toFixed(1);
   });
   const aware = meses.map(m=>{
     const r = estado.consumo.filter(c=>c.mes===m);
@@ -2758,7 +2825,7 @@ function renderConsumoTendencia(){
   if(chartTend){ chartTend.destroy(); chartTend=null; }
   cssLine('chart-tendencia', meses, [{label:'DDD/100 d-P',data:densidad,color:AWARE_COLORS['Control']}], {}); chartTend=makeChart();
   if(chartAwareTend){ chartAwareTend.destroy(); chartAwareTend=null; }
-  cssLine('chart-aware-tend', meses, [{label:'% Acceso AWaRe',data:aware,color:AWARE_COLORS['Acceso']},{label:'Meta OMS (60%)',data:meses.map(()=>60),color:'#ccc'}], {pct:true}); chartAwareTend=makeChart();
+  cssLine('chart-aware-tend', meses, [{label:'% Acceso AWaRe',data:aware,color:AWARE_COLORS['Acceso']},{label:'Meta WHO 2030 (≥70%)',data:meses.map(()=>70),color:'#ccc'}], {pct:true}); chartAwareTend=makeChart();
 }
 
 // ══════════════════════════════════════════════════════
@@ -2841,7 +2908,7 @@ function renderIndicadores(){
 function exportAuditoria(){
   if(!estado.auditorias.length){ alert('Sin datos para exportar'); return; }
   const cols = ['fecha','hc','edad','servicio','foco','atb','duracion','indicacion','espectro','durEval','desesc','micro','germen','obs'];
-  const csv = [cols.join(','), ...estado.auditorias.map(a=>cols.map(c=>`"${(a[c]||'').replace(/"/g,'""')}"`).join(','))].join('\n');
+  const csv = [cols.join(','), ...estado.auditorias.map(a=>cols.map(c=>escapeCsvCell(a[c])).join(','))].join('\n');
   const blob = new Blob([csv],{type:'text/csv'});
   const a = document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='auditoria_resistsmart.csv'; a.click();
 }
@@ -2894,9 +2961,7 @@ function guardarCultivo(){
   const f = v=>document.getElementById(v)?.value||'';
   const fecha=f('r-fecha'),serv=f('r-servicio'),muestra=f('r-muestra'),germen=f('r-germen');
   if(!fecha||!germen){alert('Completá fecha y germen');return;}
-  const fecha=f('r-fecha'), serv=f('r-servicio'), muestra=f('r-muestra'), germen=f('r-germen');
-  if(!fecha||!germen){ alert('Completá fecha y germen'); return; }
-    const cx=CTX_MUESTRA[muestra];
+  const cx=CTX_MUESTRA[muestra];
   const ctxData={};
   if(cx) cx.c.forEach((c,i)=>{const v=document.getElementById('ctx-c'+i)?.value||'';if(c[0]&&v)ctxData[c[0]]=v;});
   const obs=document.getElementById('r-obs-cult')?.value||'';
@@ -2919,11 +2984,11 @@ function renderListaCultivos(){
   document.getElementById('tbody-cultivos').innerHTML = estado.cultivos.length===0
     ? '<tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:24px">Sin cultivos registrados</td></tr>'
     : [...estado.cultivos].reverse().slice(0,20).map((c,i)=>`<tr>
-        <td>${c.fecha}</td><td>${c.servicio}</td><td>${c.muestra}</td>
-        <td><span class="germ-pill">${c.germen}</span></td>
-        <td>${c.mecanismo?`<span class="tag ${mdrTag(c.mecanismo)}">${c.mecanismo}</span>`:'-'}</td>
+        <td>${esc(c.fecha)}</td><td>${esc(c.servicio)}</td><td>${esc(c.muestra)}</td>
+        <td><span class="germ-pill">${esc(c.germen)}</span></td>
+        <td>${c.mecanismo?`<span class="tag ${mdrTag(c.mecanismo)}">${esc(c.mecanismo)}</span>`:'-'}</td>
         <td>${c.carbaSens==='si'?'✅':c.carbaSens==='resistente'?'❌':c.carbaSens==='intermedio'?'⚠️':'—'}</td>
-        <td style="font-size:11px;color:var(--text-muted)">${c.obs||'—'}</td>
+        <td style="font-size:11px;color:var(--text-muted)">${c.obs?esc(c.obs):'—'}</td>
         <td><button class="btn btn-danger btn-sm" onclick="eliminarCultivo(${estado.cultivos.length-1-i})">✕</button></td>
       </tr>`).join('');
 }
@@ -2935,24 +3000,29 @@ function eliminarCultivo(idx){
 }
 
 function renderAntibiograma(){
-  const germenes = [...new Set(estado.cultivos.map(c=>c.germen))];
   const div = document.getElementById('antibiograma-content');
-  if(germenes.length===0){ div.innerHTML='<div class="empty-state"><div class="empty-icon">🧫</div><p>Sin cultivos registrados.</p></div>'; return; }
-  const resumen = germenes.map(g=>{
-    const cult = estado.cultivos.filter(c=>c.germen===g);
-    const total = cult.length;
-    const carbaRes = cult.filter(c=>c.carbaSens==='resistente').length;
-    const mecanismos = [...new Set(cult.map(c=>c.mecanismo).filter(Boolean))];
-    return {g,total,carbaRes,pctRes:Math.round(carbaRes/total*100),mecanismos};
-  }).sort((a,b)=>b.total-a.total);
-  div.innerHTML = `<table><thead><tr><th>Germen</th><th>Aislamientos</th><th>Resist. Carbapenémicos</th><th>%</th><th>Mecanismos detectados</th></tr></thead><tbody>
-    ${resumen.map(r=>`<tr>
-      <td><span class="germ-pill">${r.g}</span></td><td>${r.total}</td>
-      <td>${r.carbaRes}</td>
-      <td><span class="tag ${r.pctRes>=30?'tag-danger':r.pctRes>0?'tag-alert':'tag-ok'}">${r.pctRes}%</span></td>
-      <td>${r.mecanismos.map(m=>`<span class="tag tag-danger" style="margin:1px">${m}</span>`).join(' ')||'-'}</td>
-    </tr>`).join('')}
-  </tbody></table>`;
+  try {
+    const germenes = [...new Set(estado.cultivos.map(c=>c.germen))];
+    if(germenes.length===0){ div.innerHTML='<div class="empty-state"><div class="empty-icon">🧫</div><p>Sin cultivos registrados.</p></div>'; return; }
+    const resumen = germenes.map(g=>{
+      const cult = estado.cultivos.filter(c=>c.germen===g);
+      const total = cult.length;
+      const carbaRes = cult.filter(c=>c.carbaSens==='resistente').length;
+      const mecanismos = [...new Set(cult.map(c=>c.mecanismo).filter(Boolean))];
+      return {g,total,carbaRes,pctRes:Math.round(carbaRes/total*100),mecanismos};
+    }).sort((a,b)=>b.total-a.total);
+    div.innerHTML = `<table><thead><tr><th>Germen</th><th>Aislamientos</th><th>Resist. Carbapenémicos</th><th>%</th><th>Mecanismos detectados</th></tr></thead><tbody>
+      ${resumen.map(r=>`<tr>
+        <td><span class="germ-pill">${esc(r.g)}</span></td><td>${r.total}</td>
+        <td>${r.carbaRes}</td>
+        <td><span class="tag ${r.pctRes>=30?'tag-danger':r.pctRes>0?'tag-alert':'tag-ok'}">${r.pctRes}%</span></td>
+        <td>${r.mecanismos.map(m=>`<span class="tag tag-danger" style="margin:1px">${esc(m)}</span>`).join(' ')||'-'}</td>
+      </tr>`).join('')}
+    </tbody></table>`;
+  } catch(e){
+    console.warn('ResistSmart renderAntibiograma:', e);
+    if(div) div.innerHTML='<div class="alert-banner danger"><div class="alert-icon">⚠</div><div>No se pudo calcular este resultado. Verificar los datos ingresados. No utilizar para decisiones clínicas.</div></div>';
+  }
 }
 
 function renderAlertasMDR(){
@@ -2962,8 +3032,8 @@ function renderAlertasMDR(){
   div.innerHTML = mdrItems.map(c=>`
     <div class="alert-banner danger">
       <div class="alert-icon">🚨</div>
-      <div><strong>${c.germen} [${c.mecanismo}]</strong>
-      ${c.servicio} · ${c.muestra} · ${c.fecha}</div>
+      <div><strong>${esc(c.germen)} [${esc(c.mecanismo)}]</strong>
+      ${esc(c.servicio)} · ${esc(c.muestra)} · ${esc(c.fecha)}</div>
     </div>`).join('');
   // Gráfico
   const gMec = {};
@@ -2992,18 +3062,15 @@ const PROTOCOLOS = {
       alternativa:'Si CIM colistina ≤2: colistina iv + fosfomicina iv o aminoglucósido iv<br>Si CIM colistina >2: fosfomicina iv + aminoglucósidos iv + rifampicina iv/enteral',
       aclaraciones:'Terapias combinadas ≥2 fármacos activos. Retirar catéteres venosos obligatoriamente. Tigeciclina solo si no hay otras opciones en bacteriemia primaria.'
     },
-    'kpc-oxa48': {
-      primera:'Ceftazidime-avibactam iv',
-      alternativa:'Si CIM meropenem ≤16: meropenem iv + colistina o fosfomicina o aminoglucósidos<br>Si CIM meropenem >16: ≥2 de: colistina iv / fosfomicina iv / aminoglucósido iv',
-      aclaraciones:'Terapias combinadas. Sellado de catéter si no es posible retiro.'
-    },
+    'kpc': { primera:'Ceftazidima-avibactam (IDSA AMR Guidance 2026 (act. 27/07/2026))', alternativa:'Meropenem-vaborbactam. Excepcional: imipenem-cilastatina-relebactam. Reservar polimixinas/colistina solo si no hay otro agente activo disponible.', aclaraciones:'Terapias combinadas. Sellado de catéter si no es posible retiro. Decisión final según AST completo y consulta a Infectología (IDSA AMR Guidance 2026 (act. 27/07/2026)).' },
+    'oxa48': { primera:'Ceftazidima-avibactam (IDSA AMR Guidance 2026 (act. 27/07/2026))', alternativa:'Aztreonam-avibactam si disponible. Reservar polimixinas/colistina solo si no hay otro agente activo disponible.', aclaraciones:'Terapias combinadas. Sellado de catéter si no es posible retiro. Decisión final según AST completo y consulta a Infectología (IDSA AMR Guidance 2026 (act. 27/07/2026)).' },
     'pseudo-metalo': {
-      primera:'Ceftazidime-avibactam iv + aztreonam iv\n(En shock séptico valorar antibiótico activo adicional: colistina iv o fosfomicina iv o aminoglucósido iv)',
+      primera:'Cefiderocol (si susceptibilidad confirmada) — opción preferida (IDSA AMR Guidance 2026 (act. 27/07/2026)). ⚠ CZA+aztreonam probablemente activo en <10% de aislamientos MBL de P. aeruginosa: no usar como primera línea empírica. Alternativas según AST: cefiderocol + aztreonam, combinaciones según susceptibilidad local',
       alternativa:'≥2 de: colistina iv / fosfomicina iv / aminoglucósido iv (amikacina si CIM ≤16)',
       aclaraciones:'Evaluar uso de tigeciclina según foco de bacteriemia.'
     },
     'acinetobacter': {
-      primera:'Sulbactam iv + colistina iv',
+      primera:'Sulbactam-durlobactam + imipenem o meropenem (si disponible) — 1ª opción (IDSA AMR Guidance 2026 (act. 27/07/2026)). Si no disponible: ampicilina-sulbactam en dosis altas + colistina o polimixina B (toxicidad significativa — monitorizar función renal)',
       alternativa:'Si CIM colistina >2: sulbactam iv + aminoglucósidos iv + tigeciclina<br>Si contraindicación sulbactam: colistina iv + aminoglucósido iv + tigeciclina',
       aclaraciones:'Tigeciclina en bacteriemia primaria solo si no hay otras opciones.'
     }
@@ -3014,57 +3081,60 @@ const PROTOCOLOS = {
       alternativa:'Si CIM colistina ≤2: colistina (iv y nebulizada) + tigeciclina iv o fosfomicina iv o aminoglucósidos iv<br>Si CIM colistina >2: tigeciclina iv + fosfomicina iv ± aminoglucósido (iv y nebulizado)',
       aclaraciones:'Antibióticos nebulizados solo en pacientes con sonda orotraqueal/traqueostomía + sistemas Aeroneb® o Jet(PARI) o ultrasónicos.'
     },
-    'kpc-oxa48': {
-      primera:'Ceftazidime-avibactam iv',
-      alternativa:'Si MER CIM ≤16 y colistina CIM ≤2: meropenem iv + colistina nebulizada/iv o tigeciclina o fosfomicina o aminoglucósidos<br>Si MER CIM >16: según CIM colistina, combinaciones de colistina+tigeciclina o fosfomicina',
-      aclaraciones:'Terapias combinadas de elección. Sulbactam recomendado para Acinetobacter.'
-    },
+    'kpc': { primera:'Ceftazidima-avibactam (IDSA AMR Guidance 2026 (act. 27/07/2026))', alternativa:'Meropenem-vaborbactam. Excepcional: imipenem-cilastatina-relebactam. Reservar polimixinas/colistina solo si no hay otro agente activo disponible.', aclaraciones:'Terapias combinadas de elección. Sulbactam recomendado para Acinetobacter. Decisión final según AST completo y consulta a Infectología (IDSA AMR Guidance 2026 (act. 27/07/2026)).' },
+    'oxa48': { primera:'Ceftazidima-avibactam (IDSA AMR Guidance 2026 (act. 27/07/2026))', alternativa:'Aztreonam-avibactam si disponible. Reservar polimixinas/colistina solo si no hay otro agente activo disponible.', aclaraciones:'Terapias combinadas de elección. Sulbactam recomendado para Acinetobacter. Decisión final según AST completo y consulta a Infectología (IDSA AMR Guidance 2026 (act. 27/07/2026)).' },
     'pseudo-metalo': {
-      primera:'Ceftazidime-avibactam iv + aztreonam iv',
+      primera:'Cefiderocol (si susceptibilidad confirmada) — opción preferida (IDSA AMR Guidance 2026 (act. 27/07/2026)). ⚠ CZA+aztreonam probablemente activo en <10% de aislamientos MBL de P. aeruginosa: no usar como primera línea empírica. Alternativas según AST: cefiderocol + aztreonam, combinaciones según susceptibilidad local',
       alternativa:'Si CIM colistina ≤2: colistina (iv y nebulizada) + fosfomicina iv o aminoglucósidos iv/nebulizados o rifampicina<br>Si CIM colistina >2: fosfomicina iv + aminoglucósidos iv/nebulizados + rifampicina',
       aclaraciones:'Si sensibilidad a quinolonas, pueden usarse en primera línea (levofloxacina o ciprofloxacina).'
     },
     'acinetobacter': {
-      primera:'Sulbactam iv + colistina si CIM ≤2 (iv y nebulizada) o tigeciclina o aminoglucósido (iv y nebulizado)',
+      primera:'Sulbactam-durlobactam + imipenem o meropenem (si disponible) — 1ª opción (IDSA AMR Guidance 2026 (act. 27/07/2026)). Si no disponible: ampicilina-sulbactam en dosis altas + colistina o polimixina B (toxicidad significativa — monitorizar función renal)',
       alternativa:'Si contraindicación sulbactam y sensible a tigeciclina: tigeciclina iv + colistina (iv/nebulizada) o aminoglucósido iv/nebulizado<br>Si resistente tigeciclina: colistina (iv y nebulizada) + aminoglucósido iv ± rifampicina',
       aclaraciones:'Incluir sulbactam independientemente del CIM. Si resistencia, asociar ≥2 fármacos activos.'
     }
   },
   'itu-baja': {
     'metalo-entero': { primera:'Nitrofurantoína, Fosfomicina trometamol, TMP-SMX, Ciprofloxacina o Levofloxacina', alternativa:'Dosis única de aminoglucósido: Amikacina o Gentamicina', aclaraciones:'Todas las opciones pueden emplearse en primera línea. Se prefieren vía oral.' },
-    'kpc-oxa48': { primera:'Nitrofurantoína, Fosfomicina trometamol, TMP-SMX, Ciprofloxacina o Levofloxacina', alternativa:'Dosis única de aminoglucósido: Amikacina o Gentamicina', aclaraciones:'Preferir opciones orales.' },
-    'pseudo-metalo': { primera:'Ciprofloxacina o Levofloxacina (si sensibilidad demostrada)', alternativa:'Dosis única Amikacina o Gentamicina', aclaraciones:'Preferir vía oral si es posible.' },
-    'acinetobacter': { primera:'Según antibiograma', alternativa:'Cotrimoxazol si sensible', aclaraciones:'' }
+    'kpc': { primera:'Ceftazidima-avibactam (IDSA AMR Guidance 2026 (act. 27/07/2026))', alternativa:'Meropenem-vaborbactam. Excepcional: imipenem-cilastatina-relebactam. Reservar polimixinas/colistina solo si no hay otro agente activo disponible.', aclaraciones:'Preferir opciones orales. Decisión final según AST completo y consulta a Infectología (IDSA AMR Guidance 2026 (act. 27/07/2026)).' },
+    'oxa48': { primera:'Ceftazidima-avibactam (IDSA AMR Guidance 2026 (act. 27/07/2026))', alternativa:'Aztreonam-avibactam si disponible. Reservar polimixinas/colistina solo si no hay otro agente activo disponible.', aclaraciones:'Preferir opciones orales. Decisión final según AST completo y consulta a Infectología (IDSA AMR Guidance 2026 (act. 27/07/2026)).' },
+    'pseudo-metalo': { primera:'Cistitis: Ciprofloxacina o Levofloxacina VO si sensibilidad demostrada (preferido en ITU baja). Si resistencia: Cefiderocol (si susceptibilidad confirmada) — opción preferida (IDSA AMR Guidance 2026 (act. 27/07/2026)). ⚠ CZA+aztreonam probablemente activo en <10% de aislamientos MBL de P. aeruginosa: no usar como primera línea empírica. Alternativas según AST: cefiderocol + aztreonam, combinaciones según susceptibilidad local', alternativa:'Dosis única Amikacina o Gentamicina', aclaraciones:'Preferir vía oral si es posible.' },
+    'acinetobacter': { primera:'Sulbactam-durlobactam + imipenem o meropenem (si disponible) — 1ª opción (IDSA AMR Guidance 2026 (act. 27/07/2026)). Si no disponible: ampicilina-sulbactam en dosis altas + colistina o polimixina B (toxicidad significativa — monitorizar función renal)', alternativa:'Cotrimoxazol si sensible', aclaraciones:'' }
   },
   'pielonefritis': {
     'metalo-entero': { primera:'Ceftazidime-avibactam + aztreonam', alternativa:'Si CIM colistina ≤2: colistina + fosfomicina o meropenem (si CIM ≤16)<br>Si CIM colistina >2 y meropenem ≤16: meropenem + amikacina o fosfomicina<br>Si CIM colistina >2 y meropenem >16: fosfomicina + amikacina', aclaraciones:'En caso de sensibilidad a ciprofloxacina o TMP-SMX pueden usarse primera línea. No usar tigeciclina (mala concentración urinaria).' },
-    'kpc-oxa48': { primera:'Ceftazidime-avibactam', alternativa:'Igual que metalo-carbapenemasa', aclaraciones:'No usar tigeciclina.' },
-    'pseudo-metalo': { primera:'Ceftazidime-avibactam + aztreonam', alternativa:'Fosfomicina + amikacina', aclaraciones:'' },
-    'acinetobacter': { primera:'Según antibiograma', alternativa:'Sulbactam si sensible', aclaraciones:'' }
+    'kpc': { primera:'Ceftazidima-avibactam (IDSA AMR Guidance 2026 (act. 27/07/2026))', alternativa:'Meropenem-vaborbactam. Excepcional: imipenem-cilastatina-relebactam. Reservar polimixinas/colistina solo si no hay otro agente activo disponible.', aclaraciones:'No usar tigeciclina. Decisión final según AST completo y consulta a Infectología (IDSA AMR Guidance 2026 (act. 27/07/2026)).' },
+    'oxa48': { primera:'Ceftazidima-avibactam (IDSA AMR Guidance 2026 (act. 27/07/2026))', alternativa:'Aztreonam-avibactam si disponible. Reservar polimixinas/colistina solo si no hay otro agente activo disponible.', aclaraciones:'No usar tigeciclina. Decisión final según AST completo y consulta a Infectología (IDSA AMR Guidance 2026 (act. 27/07/2026)).' },
+    'pseudo-metalo': { primera:'Cefiderocol (si susceptibilidad confirmada) — opción preferida (IDSA AMR Guidance 2026 (act. 27/07/2026)). ⚠ CZA+aztreonam probablemente activo en <10% de aislamientos MBL de P. aeruginosa: no usar como primera línea empírica. Alternativas según AST: cefiderocol + aztreonam, combinaciones según susceptibilidad local', alternativa:'Fosfomicina + amikacina', aclaraciones:'' },
+    'acinetobacter': { primera:'Sulbactam-durlobactam + imipenem o meropenem (si disponible) — 1ª opción (IDSA AMR Guidance 2026 (act. 27/07/2026)). Si no disponible: ampicilina-sulbactam en dosis altas + colistina o polimixina B (toxicidad significativa — monitorizar función renal)', alternativa:'Sulbactam si sensible', aclaraciones:'' }
   },
   'intraab': {
     'metalo-entero': { primera:'Ceftazidime-avibactam + aztreonam + metronidazol#', alternativa:'Si sensible tigeciclina (CIM ≤1): tigeciclina + colistina o aminoglucósidos o fosfomicina o meropenem (si CIM ≤16)<br>Si resistente tigeciclina: colistina + fosfomicina o aminoglucósidos o meropenem (si CIM ≤16) + metronidazol#', aclaraciones:'Control adecuado del foco es imprescindible. #Metronidazol para anaerobios si infección polimicrobiana. Si plan incluye tigeciclina o meropenem, no agregar metronidazol.' },
-    'kpc-oxa48': { primera:'Ceftazidime-avibactam + metronidazol#', alternativa:'Si CIM meropenem ≤16: tigeciclina + meropenem<br>Si CIM meropenem >16: tigeciclina + colistina o aminoglucósidos o fosfomicina<br>Si resistente tigeciclina: meropenem + colistina o aminoglucósidos o fosfomicina', aclaraciones:'Control del foco imprescindible. Consulta infectología en remisión.' },
-    'pseudo-metalo': { primera:'Ceftazidime-avibactam + aztreonam + metronidazol#', alternativa:'2 fármacos activos: fosfomicina, colistina o aminoglucósidos + metronidazol#', aclaraciones:'' },
-    'acinetobacter': { primera:'Ampicilina-sulbactam + tigeciclina o colistina o aminoglucósidos o fosfomicina', alternativa:'Si contraindicación sulbactam y sensible tigeciclina: tigeciclina + colistina o aminoglucósido o fosfomicina<br>Si resistente tigeciclina: colistina + aminoglucósido o fosfomicina + metronidazol#', aclaraciones:'' }
+    'kpc': { primera:'Ceftazidima-avibactam (IDSA AMR Guidance 2026 (act. 27/07/2026))', alternativa:'Meropenem-vaborbactam. Excepcional: imipenem-cilastatina-relebactam. Reservar polimixinas/colistina solo si no hay otro agente activo disponible.', aclaraciones:'Control del foco imprescindible. Consulta infectología en remisión. Decisión final según AST completo y consulta a Infectología (IDSA AMR Guidance 2026 (act. 27/07/2026)).' },
+    'oxa48': { primera:'Ceftazidima-avibactam (IDSA AMR Guidance 2026 (act. 27/07/2026))', alternativa:'Aztreonam-avibactam si disponible. Reservar polimixinas/colistina solo si no hay otro agente activo disponible.', aclaraciones:'Control del foco imprescindible. Consulta infectología en remisión. Decisión final según AST completo y consulta a Infectología (IDSA AMR Guidance 2026 (act. 27/07/2026)).' },
+    'pseudo-metalo': { primera:'Cefiderocol (si susceptibilidad confirmada) — opción preferida (IDSA AMR Guidance 2026 (act. 27/07/2026)). ⚠ CZA+aztreonam probablemente activo en <10% de aislamientos MBL de P. aeruginosa: no usar como primera línea empírica. Alternativas según AST: cefiderocol + aztreonam, combinaciones según susceptibilidad local', alternativa:'2 fármacos activos: fosfomicina, colistina o aminoglucósidos + metronidazol#', aclaraciones:'' },
+    'acinetobacter': { primera:'Sulbactam-durlobactam + imipenem o meropenem (si disponible) — 1ª opción (IDSA AMR Guidance 2026 (act. 27/07/2026)). Si no disponible: ampicilina-sulbactam en dosis altas + colistina o polimixina B (toxicidad significativa — monitorizar función renal)', alternativa:'Si contraindicación sulbactam y sensible tigeciclina: tigeciclina + colistina o aminoglucósido o fosfomicina<br>Si resistente tigeciclina: colistina + aminoglucósido o fosfomicina + metronidazol#', aclaraciones:'' }
   },
   'piel': {
     'metalo-entero': { primera:'Ceftazidime-avibactam + aztreonam', alternativa:'Si sensible tigeciclina: tigeciclina + colistina o aminoglucósidos o fosfomicina o meropenem (CIM ≤16)<br>Si resistente: colistina + fosfomicina o aminoglucósidos o meropenem (CIM ≤16)', aclaraciones:'Control del foco fundamental en todos los casos.' },
-    'kpc-oxa48': { primera:'Ceftazidime-avibactam', alternativa:'Si CIM meropenem ≤16: tigeciclina + meropenem<br>Si >16: tigeciclina + colistina o aminoglucósidos o fosfomicina', aclaraciones:'' },
-    'pseudo-metalo': { primera:'Ceftazidime-avibactam + aztreonam', alternativa:'2 fármacos activos: fosfomicina, colistina o aminoglucósidos', aclaraciones:'' },
-    'acinetobacter': { primera:'Ampicilina-sulbactam + tigeciclina o colistina o aminoglucósidos o fosfomicina', alternativa:'Si contraindicación sulbactam y sensible tigeciclina: tigeciclina + colistina o aminoglucósido o fosfomicina', aclaraciones:'' }
+    'kpc': { primera:'Ceftazidima-avibactam (IDSA AMR Guidance 2026 (act. 27/07/2026))', alternativa:'Meropenem-vaborbactam. Excepcional: imipenem-cilastatina-relebactam. Reservar polimixinas/colistina solo si no hay otro agente activo disponible.', aclaraciones:' Decisión final según AST completo y consulta a Infectología (IDSA AMR Guidance 2026 (act. 27/07/2026)).' },
+    'oxa48': { primera:'Ceftazidima-avibactam (IDSA AMR Guidance 2026 (act. 27/07/2026))', alternativa:'Aztreonam-avibactam si disponible. Reservar polimixinas/colistina solo si no hay otro agente activo disponible.', aclaraciones:' Decisión final según AST completo y consulta a Infectología (IDSA AMR Guidance 2026 (act. 27/07/2026)).' },
+    'pseudo-metalo': { primera:'Cefiderocol (si susceptibilidad confirmada) — opción preferida (IDSA AMR Guidance 2026 (act. 27/07/2026)). ⚠ CZA+aztreonam probablemente activo en <10% de aislamientos MBL de P. aeruginosa: no usar como primera línea empírica. Alternativas según AST: cefiderocol + aztreonam, combinaciones según susceptibilidad local', alternativa:'2 fármacos activos: fosfomicina, colistina o aminoglucósidos', aclaraciones:'' },
+    'acinetobacter': { primera:'Sulbactam-durlobactam + imipenem o meropenem (si disponible) — 1ª opción (IDSA AMR Guidance 2026 (act. 27/07/2026)). Si no disponible: ampicilina-sulbactam en dosis altas + colistina o polimixina B (toxicidad significativa — monitorizar función renal)', alternativa:'Si contraindicación sulbactam y sensible tigeciclina: tigeciclina + colistina o aminoglucósido o fosfomicina', aclaraciones:'' }
   },
   'osteoart': {
     'metalo-entero': { primera:'Ceftazidime-avibactam + aztreonam', alternativa:'Si CIM colistina ≤2: colistina + fosfomicina (ajuste según CIM) ± tigeciclina<br>Si CIM colistina >2: fosfomicina + tigeciclina', aclaraciones:'Desbridamiento quirúrgico oportuno. Duración: infección aguda con retiro implante 6 sem; sin retiro 6-8 sem; crónica con retiro 8-12 sem. Espaciador de cemento: amikacina 4g/40g polimetilmetacrilato o colistina 400mg/40g.' },
-    'kpc-oxa48': { primera:'Ceftazidime-avibactam', alternativa:'Si CIM colistina ≤2: colistina + fosfomicina ± tigeciclina<br>Si CIM colistina >2: fosfomicina + tigeciclina', aclaraciones:'Valoración infectológica para completar tratamiento.' },
-    'pseudo-metalo': { primera:'Ceftazidime-avibactam + aztreonam + aminoglucósido (amikacina si CIM ≤16) o colistina (si CIM ≤2) o fosfomicina', alternativa:'Si CIM colistina ≤2: colistina + fosfomicina ± amikacina<br>Si CIM colistina >2: fosfomicina + amikacina', aclaraciones:'Desbridamiento quirúrgico recomendado.' },
-    'acinetobacter': { primera:'Si CIM colistina ≤2: sulbactam + colistina ± amikacina<br>Si CIM colistina >2: sulbactam + amikacina', alternativa:'Si CIM colistina ≤2: colistina + tigeciclina ± amikacina<br>Si CIM colistina >2: tigeciclina + amikacina + rifampicina o fosfomicina iv', aclaraciones:'' }
+    'kpc': { primera:'Ceftazidima-avibactam (IDSA AMR Guidance 2026 (act. 27/07/2026))', alternativa:'Meropenem-vaborbactam. Excepcional: imipenem-cilastatina-relebactam. Reservar polimixinas/colistina solo si no hay otro agente activo disponible.', aclaraciones:'Valoración infectológica para completar tratamiento. Decisión final según AST completo y consulta a Infectología (IDSA AMR Guidance 2026 (act. 27/07/2026)).' },
+    'oxa48': { primera:'Ceftazidima-avibactam (IDSA AMR Guidance 2026 (act. 27/07/2026))', alternativa:'Aztreonam-avibactam si disponible. Reservar polimixinas/colistina solo si no hay otro agente activo disponible.', aclaraciones:'Valoración infectológica para completar tratamiento. Decisión final según AST completo y consulta a Infectología (IDSA AMR Guidance 2026 (act. 27/07/2026)).' },
+    'pseudo-metalo': { primera:'Cefiderocol (si susceptibilidad confirmada) — opción preferida (IDSA AMR Guidance 2026 (act. 27/07/2026)). ⚠ CZA+aztreonam probablemente activo en <10% de aislamientos MBL de P. aeruginosa: no usar como primera línea empírica. Alternativas según AST: cefiderocol + aztreonam, combinaciones según susceptibilidad local', alternativa:'Si CIM colistina ≤2: colistina + fosfomicina ± amikacina<br>Si CIM colistina >2: fosfomicina + amikacina', aclaraciones:'Desbridamiento quirúrgico recomendado.' },
+    'acinetobacter': { primera:'Sulbactam-durlobactam + imipenem o meropenem (si disponible) — 1ª opción (IDSA AMR Guidance 2026 (act. 27/07/2026)). Si no disponible: ampicilina-sulbactam en dosis altas + colistina o polimixina B (toxicidad significativa — monitorizar función renal)', alternativa:'Si CIM colistina ≤2: colistina + tigeciclina ± amikacina<br>Si CIM colistina >2: tigeciclina + amikacina + rifampicina o fosfomicina iv', aclaraciones:'' }
   },
   'snc': {
     'metalo-entero': { primera:'Ceftazidime/avibactam + aztreonam + colistina iv + colistina intraventricular/intrarraquídeo o fosfomicina iv (si CIM ≤64)', alternativa:'Fosfomicina + colistina iv + colistina intraventricular/intrarraquídeo', aclaraciones:'Fosfomicina preferencia para perfusión continua. Posibilidad de asociar rifampicina 900mg iv o 1200mg vo.' },
-    'kpc-oxa48': { primera:'Ceftazidime/avibactam + colistina iv + colistina intraventricular/intrarraquídeo o aminoglucósido iv + aminoglucósido intraventricular/intrarraquídeo', alternativa:'Fosfomicina (si CIM <64) + colistina iv + colistina intraventricular/intrarraquídeo', aclaraciones:'Posibilidad de adicionar meropenem si CIM ≤16 (8g/día en infusiones de 3h) o rifampicina 900mg iv o 1200mg vo.' },
-    'pseudo-metalo': { primera:'Ceftazidime/avibactam + aztreonam + colistina iv + colistina intraventricular/intrarraquídeo', alternativa:'Fosfomicina + colistina iv + colistina intraventricular/intrarraquídeo o aminoglucósido iv + aminoglucósido intraventricular/intrarraquídeo', aclaraciones:'Posibilidad de asociar rifampicina.' },
-    'acinetobacter': { primera:'Sulbactam iv + colistina iv + colistina intraventricular/intrarraquídeo o aminoglucósido iv + aminoglucósido intraventricular/intrarraquídeo', alternativa:'Si contraindicación sulbactam: colistina iv + colistina intraventricular + tigeciclina iv + tigeciclina intraventricular/intrarraquídeo', aclaraciones:'Posibilidad de adicionar rifampicina 900mg iv o 1200mg vo o fosfomicina iv.' }
+    'kpc': { primera:'Ceftazidima-avibactam (IDSA AMR Guidance 2026 (act. 27/07/2026))', alternativa:'Meropenem-vaborbactam. Excepcional: imipenem-cilastatina-relebactam. Reservar polimixinas/colistina solo si no hay otro agente activo disponible.', aclaraciones:'Posibilidad de adicionar meropenem si CIM ≤16 (8g/día en infusiones de 3h) o rifampicina 900mg iv o 1200mg vo. Decisión final según AST completo y consulta a Infectología (IDSA AMR Guidance 2026 (act. 27/07/2026)).' },
+    'oxa48': { primera:'Ceftazidima-avibactam (IDSA AMR Guidance 2026 (act. 27/07/2026))', alternativa:'Aztreonam-avibactam si disponible. Reservar polimixinas/colistina solo si no hay otro agente activo disponible.', aclaraciones:'Posibilidad de adicionar meropenem si CIM ≤16 (8g/día en infusiones de 3h) o rifampicina 900mg iv o 1200mg vo. Decisión final según AST completo y consulta a Infectología (IDSA AMR Guidance 2026 (act. 27/07/2026)).' },
+    'pseudo-metalo': { primera:'Cefiderocol (si susceptibilidad confirmada) — opción preferida (IDSA AMR Guidance 2026 (act. 27/07/2026)). ⚠ CZA+aztreonam probablemente activo en <10% de aislamientos MBL de P. aeruginosa: no usar como primera línea empírica. Alternativas según AST: cefiderocol + aztreonam, combinaciones según susceptibilidad local', alternativa:'Fosfomicina + colistina iv + colistina intraventricular/intrarraquídeo o aminoglucósido iv + aminoglucósido intraventricular/intrarraquídeo', aclaraciones:'Posibilidad de asociar rifampicina.' },
+    'acinetobacter': { primera:'Sulbactam-durlobactam + imipenem o meropenem (si disponible) — 1ª opción (IDSA AMR Guidance 2026 (act. 27/07/2026)). Si no disponible: ampicilina-sulbactam en dosis altas + colistina o polimixina B (toxicidad significativa — monitorizar función renal)', alternativa:'Si contraindicación sulbactam: colistina iv + colistina intraventricular + tigeciclina iv + tigeciclina intraventricular/intrarraquídeo', aclaraciones:'Posibilidad de adicionar rifampicina 900mg iv o 1200mg vo o fosfomicina iv.' }
   }
 };
 
@@ -3332,7 +3402,7 @@ function exportGasto(){
   const rows = estado.gastos;
   if(!rows.length){ alert('Sin datos'); return; }
   const cols=['mes','tipo','servicio','atb','aware','cantidad','presentacion','precio','total','obs'];
-  const csv=[cols.join(','),...rows.map(g=>cols.map(c=>`"${(g[c]||'').toString().replace(/"/g,'""')}"`).join(','))].join('\n');
+  const csv=[cols.join(','),...rows.map(g=>cols.map(c=>escapeCsvCell(g[c])).join(','))].join('\n');
   const blob=new Blob([csv],{type:'text/csv'});
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='gasto_atb_resistsmart.csv'; a.click();
 }
@@ -3408,7 +3478,7 @@ function generarInforme(){
       ${mdrCult.length>0?`
       <div style="background:var(--red-pale);border:1px solid var(--red);border-radius:10px;padding:14px;margin-bottom:20px">
         <strong style="color:var(--red)">🚨 Alertas de Gérmenes MDR en el mes</strong><br>
-        ${mdrCult.map(c=>`<span style="display:inline-block;margin:3px 3px 0 0;padding:2px 8px;background:#fff;border-radius:6px;font-size:12px">${c.germen} [${c.mecanismo}] · ${c.servicio}</span>`).join('')}
+        ${mdrCult.map(c=>`<span style="display:inline-block;margin:3px 3px 0 0;padding:2px 8px;background:#fff;border-radius:6px;font-size:12px">${esc(c.germen)} [${esc(c.mecanismo)}] · ${esc(c.servicio)}</span>`).join('')}
       </div>`:''}
 
       ${obs?`
@@ -3431,7 +3501,7 @@ function imprimirInforme(){ generarInforme(); setTimeout(()=>window.print(),200)
 function guardarConfig(){
   estado.config.inst = document.getElementById('cfg-inst').value;
   estado.config.ciudad = document.getElementById('cfg-ciudad').value;
-  estado.config.awareMeta = parseInt(document.getElementById('cfg-aware-meta').value)||60;
+  estado.config.awareMeta = parseInt(document.getElementById('cfg-aware-meta').value)||70;
   estado.config.desescMeta = parseInt(document.getElementById('cfg-desesc-meta').value)||40;
   guardarEstado(); actualizarUI();
   document.getElementById('cfg-msg').textContent='✅ Guardado';
@@ -3499,7 +3569,24 @@ function detectarCol(headers, aliases){
   return -1;
 }
 
+function xlsxDisponible(){ return typeof XLSX !== 'undefined'; }
+function checkXLSX(){
+  const ok = xlsxDisponible();
+  const lbl=document.getElementById('excel-label');
+  const btn=document.getElementById('btn-plantilla');
+  const inp=document.getElementById('excel-input');
+  const warn=document.getElementById('xlsx-unavail');
+  if(!ok){
+    if(lbl){ lbl.style.opacity='0.5'; lbl.style.pointerEvents='none'; lbl.setAttribute('title','Función Excel no disponible en esta versión. Usar importación CSV.'); }
+    if(inp) inp.disabled=true;
+    if(btn){ btn.disabled=true; btn.title='Función Excel no disponible en esta versión. Usar importación CSV.'; }
+    if(warn) warn.style.display='inline';
+  }
+  return ok;
+}
+
 function importarExcel(input){
+  if(!xlsxDisponible()){ const m=document.getElementById('excel-msg'); if(m) m.textContent='⚠ Función Excel no disponible en esta versión. Usar importación CSV.'; return; }
   const file = input.files[0];
   if(!file) return;
   const msg = document.getElementById('excel-msg');
@@ -3575,7 +3662,7 @@ function renderExcelPreview(headers, colIdx, data){
       ? `<span class="tag tag-ok">✅ ${atbObj.nombre}</span>`
       : `<span class="tag tag-alert">⚠️ No encontrado</span>`;
     return `<tr style="${i%2===0?'background:var(--bg)':''}">
-      <td>${r.atb}</td>
+      <td>${esc(r.atb)}</td>
       <td>${r.cantidad||'—'}</td>
       <td>${r.precio ? '$ '+r.precio : '—'}</td>
       <td>${total>0 ? '<strong>$ '+formatNum(total)+'</strong>' : '—'}</td>
@@ -3641,6 +3728,7 @@ function cancelarImportacion(){
 }
 
 function descargarPlantilla(){
+  if(!xlsxDisponible()){ const m=document.getElementById('excel-msg'); if(m) m.textContent='⚠ Función Excel no disponible en esta versión. Usar importación CSV.'; return; }
   // Crear workbook con plantilla
   const wb = XLSX.utils.book_new();
   const data = [
@@ -4034,7 +4122,7 @@ function generarAlertas(){
             <div><div class="kpi-label">Alertas</div><div style="font-size:18px;font-weight:700;color:${aServ.filter(a=>a.servicio===serv).length>0?'var(--red)':'var(--green)'}">
               ${aServ.filter(a=>a.servicio===serv).length}</div></div>
           </div>
-          ${mdrServ.length>0?'<div style="font-size:12px;background:var(--red-pale);padding:8px;border-radius:6px">🦠 MDR: '+mdrServ.map(c=>c.germen+' ['+c.mecanismo+']').join(', ')+'</div>':''}
+          ${mdrServ.length>0?'<div style="font-size:12px;background:var(--red-pale);padding:8px;border-radius:6px">🦠 MDR: '+mdrServ.map(c=>esc(c.germen)+' ['+esc(c.mecanismo)+']').join(', ')+'</div>':''}
         </div>`;
     }).join('');
   }
@@ -4129,12 +4217,12 @@ function renderTablaComp(){
   tbody.innerHTML = rows.length===0
     ? '<tr><td colspan="8" style="text-align:center;color:var(--text-muted);padding:20px">Sin complicaciones registradas</td></tr>'
     : [...rows].reverse().map((c,i)=>`<tr>
-        <td>${c.fecha}</td><td>${c.servicio}</td>
-        <td><strong>${c.atb}</strong></td>
-        <td>${COMP_LABELS[c.tipo]||c.tipo}</td>
-        <td><span class="tag ${GRAV_TAG[c.gravedad]||''}">${c.gravedad}</span></td>
-        <td style="font-size:12px">${c.accion||'—'}</td>
-        <td style="font-size:11px;color:var(--text-muted);max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${c.desc||'—'}</td>
+        <td>${esc(c.fecha)}</td><td>${esc(c.servicio)}</td>
+        <td><strong>${esc(c.atb)}</strong></td>
+        <td>${esc(COMP_LABELS[c.tipo]||c.tipo)}</td>
+        <td><span class="tag ${GRAV_TAG[c.gravedad]||''}">${esc(c.gravedad)}</span></td>
+        <td style="font-size:12px">${c.accion?esc(c.accion):'—'}</td>
+        <td style="font-size:11px;color:var(--text-muted);max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${c.desc?esc(c.desc):'—'}</td>
         <td><button class="btn btn-danger btn-sm" onclick="eliminarComp(${rows.length-1-i})">✕</button></td>
       </tr>`).join('');
 }
@@ -4192,7 +4280,7 @@ function exportComplicaciones(){
   const rows=estado.complicaciones;
   if(!rows.length){alert('Sin datos');return;}
   const cols=['fecha','servicio','atb','hc','tipo','gravedad','accion','desc'];
-  const csv=[cols.join(','),...rows.map(r=>cols.map(c=>`"${(r[c]||'').replace(/"/g,'""')}"`).join(','))].join('\n');
+  const csv=[cols.join(','),...rows.map(r=>cols.map(c=>escapeCsvCell(r[c])).join(','))].join('\n');
   const blob=new Blob([csv],{type:'text/csv'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='complicaciones_atb.csv';a.click();
 }
@@ -4345,23 +4433,13 @@ function generarInformeAE(){
   });
   const dimLabels=['Compromiso Institucional','Equipo y Recursos','Vigilancia Consumo','Microbiología','Intervenciones Clínicas','Educación'];
   alert(
-    'AUTOEVALUACIÓN PROA — GREMEDA ' + anio + '
-' +
-    '═══════════════════════════════
-' +
-    'Evaluador: ' + (eval_||'—') + '
-' +
-    'Puntaje total: ' + cumplidos + '/' + total + ' (' + pct + '%)
-' +
-    'Nivel: ' + nivel + '
-
-' +
-    'Por dimensión:
-' +
-    detalles.map((d,i)=>'  '+dimLabels[i]+': '+d.cumDim+'/'+d.total+' ('+d.pctDim+'%)').join('
-') + '
-
-' +
+    'AUTOEVALUACIÓN PROA — GREMEDA ' + anio + '\n' +
+    '═══════════════════════════════\n' +
+    'Evaluador: ' + (eval_||'—') + '\n' +
+    'Puntaje total: ' + cumplidos + '/' + total + ' (' + pct + '%)\n' +
+    'Nivel: ' + nivel + '\n\n' +
+    'Por dimensión:\n' +
+    detalles.map((d,i)=>'  '+dimLabels[i]+': '+d.cumDim+'/'+d.total+' ('+d.pctDim+'%)').join('\n') + '\n\n' +
     'Exportar como PDF: usar Ctrl+P desde el navegador.'
   );
 }
@@ -4589,12 +4667,9 @@ function generarInformeAnual(){
         <div style="margin-top:8px">${[...new Set(mdrAnio.map(m=>m.germen+' ['+m.mecanismo+']'))].map(g=>'<span style="display:inline-block;margin:2px;padding:2px 8px;background:#fff;border-radius:6px;font-size:12px">'+g+'</span>').join('')}</div>
       </div>`:''}
 
-      ${logros?`<div style="margin-bottom:16px"><div style="font-size:13px;font-weight:700;color:var(--green);margin-bottom:6px">✅ Logros del año</div><div style="font-size:13px;line-height:1.6;padding:12px;background:var(--green-pale);border-radius:8px">${logros.replace(/
-/g,'<br>')}</div></div>`:''}
-      ${limites?`<div style="margin-bottom:16px"><div style="font-size:13px;font-weight:700;color:var(--amber);margin-bottom:6px">⚠️ Limitaciones y desafíos</div><div style="font-size:13px;line-height:1.6;padding:12px;background:var(--amber-pale);border-radius:8px">${limites.replace(/
-/g,'<br>')}</div></div>`:''}
-      ${objetivos?`<div style="margin-bottom:16px"><div style="font-size:13px;font-weight:700;color:var(--navy);margin-bottom:6px">🎯 Objetivos ${parseInt(anio)+1}</div><div style="font-size:13px;line-height:1.6;padding:12px;background:var(--blue-pale);border-radius:8px">${objetivos.replace(/
-/g,'<br>')}</div></div>`:''}
+      ${logros?`<div style="margin-bottom:16px"><div style="font-size:13px;font-weight:700;color:var(--green);margin-bottom:6px">✅ Logros del año</div><div style="font-size:13px;line-height:1.6;padding:12px;background:var(--green-pale);border-radius:8px">${logros.replace(/\n/g,'<br>')}</div></div>`:''}
+      ${limites?`<div style="margin-bottom:16px"><div style="font-size:13px;font-weight:700;color:var(--amber);margin-bottom:6px">⚠️ Limitaciones y desafíos</div><div style="font-size:13px;line-height:1.6;padding:12px;background:var(--amber-pale);border-radius:8px">${limites.replace(/\n/g,'<br>')}</div></div>`:''}
+      ${objetivos?`<div style="margin-bottom:16px"><div style="font-size:13px;font-weight:700;color:var(--navy);margin-bottom:6px">🎯 Objetivos ${parseInt(anio)+1}</div><div style="font-size:13px;line-height:1.6;padding:12px;background:var(--blue-pale);border-radius:8px">${objetivos.replace(/\n/g,'<br>')}</div></div>`:''}
 
       <div style="font-size:11px;color:var(--text-muted);text-align:center;border-top:1px solid var(--border);padding-top:14px;margin-top:20px">
         Generado por ResistSmart · GREMEDA · ${new Date().toLocaleDateString('es-UY')}
@@ -4613,6 +4688,7 @@ function imprimirInformeAnual(){ generarInformeAnual(); setTimeout(()=>window.pr
 // INIT — UN SOLO DOMContentLoaded consolidado
 // ══════════════════════════════════════════════════════
 document.addEventListener('DOMContentLoaded', ()=>{
+  try{ checkXLSX(); }catch(e){}
   // Fechas por defecto
   const hoy = new Date().toISOString().slice(0,10);
   ['au-fecha','r-fecha','dxs-fecha','cp-fecha'].forEach(id=>{
@@ -4625,6 +4701,8 @@ document.addEventListener('DOMContentLoaded', ()=>{
     const atb = VADEMECUM.find(a=>a.nombre===this.value);
     const dd = document.getElementById('c-ddd-display');
     if(dd) dd.value = atb ? atb.ddd+' '+atb.unidad : '';
+    const ul = document.getElementById('c-unidad-label');
+    if(ul) ul.textContent = atb ? atb.unidad : 'g';
     calcDDD();
   });
   const cGramos = document.getElementById('c-gramos');
