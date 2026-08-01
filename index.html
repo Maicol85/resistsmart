@@ -308,6 +308,9 @@
   </div>
 
   <div class="nav-section">Configuración</div>
+  <div class="nav-item" onclick="goTo('equipo')">
+    <span class="icon">👥</span> Equipo
+  </div>
   <div class="nav-item" onclick="goTo('ayuda')">
     <span class="icon">📖</span> Ayuda
   </div>
@@ -2265,6 +2268,35 @@
 <!-- ═══════════════════════════════════════════ -->
 <!-- CONFIG                                       -->
 <!-- ═══════════════════════════════════════════ -->
+<!-- BLOQUE 9 — EQUIPO PROA -->
+<div id="page-equipo" class="page">
+  <div class="page-title">Equipo PROA</div>
+  <div class="page-sub">Integrantes del equipo de optimización de antimicrobianos · <span class="inst-name">GREMEDA</span></div>
+  <div class="card">
+    <div class="card-title">Agregar / editar integrante</div>
+    <div class="form-row">
+      <div><label>Nombre completo</label><input id="eq-nombre" placeholder="Nombre y apellido"></div>
+      <div><label>Título / profesión</label><input id="eq-titulo" placeholder="Ej: Médico infectólogo, Farmacéutico…"></div>
+    </div>
+    <div class="form-row">
+      <div><label>Rol en el PROA</label><input id="eq-rol" placeholder="Ej: Coordinador, Referente microbiología…"></div>
+      <div><label>Contacto (opcional)</label><input id="eq-contacto" placeholder="Email / interno"></div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:8px;align-items:center;flex-wrap:wrap">
+      <button class="btn btn-primary" id="eq-save-btn" onclick="equipoSave()">➕ Agregar integrante</button>
+      <button class="btn btn-outline hidden" id="eq-cancel" onclick="equipoCancel()">Cancelar edición</button>
+      <span id="eq-msg" style="color:var(--green)"></span>
+    </div>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+      <div class="card-title" style="margin:0">Integrantes</div>
+      <button class="btn btn-outline btn-sm" onclick="equipoPDF()">📄 Exportar equipo a PDF</button>
+    </div>
+    <div id="equipo-list" style="margin-top:10px"></div>
+  </div>
+</div>
+
 <div id="page-config" class="page">
   <div class="page-title">Configuración</div>
   <div class="page-sub">Parámetros institucionales · Vademécum · Servicios</div>
@@ -2494,6 +2526,7 @@ let estado = {
   auditorias: [], // { fecha, hc, edad, servicio, foco, atb, duracion, indicacion, espectro, durEval, desesc, micro, germen, obs }
   cultivos: [],   // { fecha, servicio, muestra, germen, mecanismo, carbaSens, hc }
   gastos: [],     // { mes, tipo, servicio, atb, aware, cantidad, presentacion, precio, total, obs }
+  equipo: [],     // BLOQUE 9 — { nombre, titulo, rol, contacto }
   ahorros: [],    // { fecha, tipo, servicio, atbFrom, atbTo, dias, precioDia, ahorro, desc }
   hmc: [],        // { mes, servicio, episodios, unico, botellas, bajoVol, positivos, contam, h24, repetidos }
   dxs: [],        // { fecha, servicio, tipo, intervencion, desc }
@@ -2528,6 +2561,7 @@ function goTo(page){
   if(page==='alertas') generarAlertas();
   if(page==='complicaciones') renderTablaComp();
   if(page==='autoevaluacion'){ inicializarAE(); renderTablaAE(); }
+  if(page==='equipo') renderEquipo();
   if(page==='informe') {}
 }
 
@@ -2681,6 +2715,68 @@ function renderDashboard(){
       ${topG.map(([g,n])=>`<tr><td><span class="germ-pill">${g}</span></td><td>${n}</td><td>${Math.round(n/cultMes.length*100)}%</td></tr>`).join('')}
     </tbody></table>`;
   }
+}
+
+// BLOQUE 9 — Equipo PROA (CRUD + export PDF)
+let _eqEdit=null;
+function renderEquipo(){
+  const arr=estado.equipo||[];
+  const list=document.getElementById('equipo-list'); if(!list) return;
+  if(!arr.length){ list.innerHTML='<p style="color:var(--text-muted)">Sin integrantes cargados. Agregá el primero con el formulario de arriba.</p>'; return; }
+  list.innerHTML='<div style="overflow-x:auto"><table class="data-table"><thead><tr><th>Nombre</th><th>Título / Profesión</th><th>Rol PROA</th><th>Contacto</th><th></th></tr></thead><tbody>'+
+    arr.map((m,i)=>`<tr>
+      <td><strong>${esc(m.nombre||'—')}</strong></td>
+      <td>${esc(m.titulo||'—')}</td>
+      <td>${esc(m.rol||'—')}</td>
+      <td>${esc(m.contacto||'—')}</td>
+      <td style="white-space:nowrap"><button class="btn btn-outline btn-sm" onclick="equipoEdit(${i})">✏️</button> <button class="btn btn-danger btn-sm" onclick="equipoDel(${i})">✕</button></td>
+    </tr>`).join('')+'</tbody></table></div>';
+}
+function equipoClearForm(){ ['eq-nombre','eq-titulo','eq-rol','eq-contacto'].forEach(id=>{ const el=document.getElementById(id); if(el) el.value=''; }); }
+function equipoSave(){
+  const nombre=(document.getElementById('eq-nombre').value||'').trim();
+  if(!nombre){ alert('Ingresá al menos el nombre.'); return; }
+  const m={ nombre:nombre, titulo:(document.getElementById('eq-titulo').value||'').trim(), rol:(document.getElementById('eq-rol').value||'').trim(), contacto:(document.getElementById('eq-contacto').value||'').trim() };
+  if(!estado.equipo) estado.equipo=[];
+  if(_eqEdit!=null){ estado.equipo[_eqEdit]=m; equipoCancel(); }
+  else estado.equipo.push(m);
+  guardarEstado(); equipoClearForm(); renderEquipo();
+  const msg=document.getElementById('eq-msg'); if(msg){ msg.textContent='✅ Guardado'; setTimeout(()=>msg.textContent='',2000); }
+}
+function equipoEdit(i){
+  const m=(estado.equipo||[])[i]; if(!m) return;
+  document.getElementById('eq-nombre').value=m.nombre||'';
+  document.getElementById('eq-titulo').value=m.titulo||'';
+  document.getElementById('eq-rol').value=m.rol||'';
+  document.getElementById('eq-contacto').value=m.contacto||'';
+  _eqEdit=i;
+  document.getElementById('eq-cancel').classList.remove('hidden');
+  document.getElementById('eq-save-btn').textContent='💾 Guardar cambios';
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function equipoCancel(){
+  _eqEdit=null; equipoClearForm();
+  document.getElementById('eq-cancel').classList.add('hidden');
+  document.getElementById('eq-save-btn').textContent='➕ Agregar integrante';
+}
+function equipoDel(i){
+  if(!confirm('¿Eliminar integrante?')) return;
+  estado.equipo.splice(i,1); guardarEstado(); renderEquipo();
+}
+function equipoPDF(){
+  const arr=estado.equipo||[];
+  if(!arr.length){ alert('No hay integrantes para exportar.'); return; }
+  const rows=arr.map((m,i)=>`<tr><td>${i+1}</td><td><strong>${esc(m.nombre||'—')}</strong></td><td>${esc(m.titulo||'—')}</td><td>${esc(m.rol||'—')}</td></tr>`).join('');
+  const w=window.open('','_blank'); if(!w){ alert('Habilitá las ventanas emergentes para exportar.'); return; }
+  w.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>Equipo PROA</title>'+
+    '<style>body{font-family:Inter,Arial,sans-serif;padding:32px;color:#1a2b4a}h1{font-size:20px;margin:0 0 4px}.sub{color:#666;font-size:12px}table{width:100%;border-collapse:collapse;margin-top:16px}th,td{border:1px solid #cbd5e1;padding:8px 10px;text-align:left;font-size:13px}th{background:#f1f5f9}</style>'+
+    '</head><body>'+
+    '<h1>Equipo PROA — '+esc(instName())+'</h1>'+
+    '<div class="sub">Fecha de generación: '+new Date().toLocaleDateString('es-UY')+'</div>'+
+    '<table><thead><tr><th>#</th><th>Nombre</th><th>Título / Profesión</th><th>Rol PROA</th></tr></thead><tbody>'+rows+'</tbody></table>'+
+    '</body></html>');
+  w.document.close();
+  setTimeout(()=>{ try{ w.print(); }catch(e){} }, 300);
 }
 
 // BLOQUE 6 — mes anterior (AAAA-MM) y densidad de carbapenémicos por mes
