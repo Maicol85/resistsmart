@@ -397,6 +397,17 @@
     <div class="card-title">📈 Tendencia % AWaRe Acceso</div>
     <div id="aware-trend"></div>
   </div>
+
+  <!-- BLOQUE 5 — Comparador de períodos -->
+  <div class="card">
+    <div class="card-title">📊 Comparar períodos</div>
+    <div class="form-row cols-3">
+      <div><label>Período A</label><input type="month" id="cmp-a"></div>
+      <div><label>Período B</label><input type="month" id="cmp-b"></div>
+      <div style="align-self:flex-end"><button class="btn btn-primary" onclick="compararPeriodos()">Comparar</button></div>
+    </div>
+    <div id="cmp-result" style="margin-top:12px"></div>
+  </div>
 </div>
 
 <!-- ═══════════════════════════════════════════ -->
@@ -2674,6 +2685,47 @@ function renderAwareTrend(){
     `<text x="${ml-6}" y="${H-mb}" text-anchor="end" font-size="9" fill="#7a8699">0%</text>`+
     metaLine+`<path d="${line}" fill="none" stroke="#1a7f5a" stroke-width="2.5"/>`+dots+xlabels+
   `</svg></div>`;
+}
+// BLOQUE 5 — comparador de períodos
+function periodoMetrics(mes){
+  const cons=estado.consumo.filter(c=>c.mes===mes);
+  const aud=estado.auditorias.filter(a=>a.fecha&&a.fecha.startsWith(mes));
+  const gas=(estado.gastos||[]).filter(g=>g.mes===mes);
+  if(!(cons.length||aud.length||gas.length)) return null; // sin datos en el período
+  const desAplic=aud.filter(a=>!['no-aplica','pendiente',''].includes(a.desesc));
+  const pctDes=desAplic.length>0?Math.round(desAplic.filter(a=>a.desesc==='si').length/desAplic.length*100):null;
+  return { aware:awarePctMes(mes), carba:carbaDensidadMes(mes), desesc:pctDes, audit:aud.length, gasto:gas.reduce((s,g)=>s+(g.total||0),0) };
+}
+function compararPeriodos(){
+  const a=document.getElementById('cmp-a').value, b=document.getElementById('cmp-b').value;
+  if(!a||!b){ alert('Elegí ambos períodos.'); return; }
+  const ma=periodoMetrics(a), mb=periodoMetrics(b);
+  const rows=[
+    {lbl:'AWaRe Acceso %', key:'aware', better:'up', fmt:v=>v!=null?v+'%':null},
+    {lbl:'DDD carbapenémicos /100 dp', key:'carba', better:'down', fmt:v=>v!=null?v.toFixed(1):null},
+    {lbl:'% desescalamiento', key:'desesc', better:'up', fmt:v=>v!=null?v+'%':null},
+    {lbl:'Auditorías realizadas', key:'audit', better:'up', fmt:v=>v!=null?String(v):null},
+    {lbl:'Gasto total ATB', key:'gasto', better:'down', fmt:v=>v!=null?'$ '+Math.round(v).toLocaleString('es-UY'):null},
+  ];
+  const cell=(m,r)=>{ if(!m) return '<td style="color:var(--text-muted)">Sin datos</td>'; const sv=r.fmt(m[r.key]); return '<td>'+(sv!=null?esc(sv):'—')+'</td>'; };
+  const delta=(r)=>{
+    if(!ma||!mb) return '<td style="color:var(--text-muted)">—</td>';
+    const va=ma[r.key], vb=mb[r.key];
+    if(va==null||vb==null) return '<td style="color:var(--text-muted)">—</td>';
+    const d=vb-va;
+    const favorable = r.better==='up'? d>0 : d<0;
+    const color = d===0?'var(--text-muted)':(favorable?'var(--green)':'var(--red)');
+    const sign = d>0?'+':'';
+    let disp;
+    if(r.key==='gasto') disp=sign+'$ '+Math.round(d).toLocaleString('es-UY');
+    else if(r.key==='carba') disp=sign+d.toFixed(1);
+    else disp=sign+d+((r.key==='aware'||r.key==='desesc')?'%':'');
+    return '<td style="color:'+color+';font-weight:700">'+esc(disp)+'</td>';
+  };
+  document.getElementById('cmp-result').innerHTML=
+    '<div style="overflow-x:auto"><table class="data-table"><thead><tr><th>Indicador</th><th>'+esc(a)+' (A)</th><th>'+esc(b)+' (B)</th><th>Δ (B−A)</th></tr></thead><tbody>'+
+    rows.map(r=>'<tr><td>'+r.lbl+'</td>'+cell(ma,r)+cell(mb,r)+delta(r)+'</tr>').join('')+
+    '</tbody></table></div>';
 }
 function renderDashboard(){
   const mes = estado.mesActivo;
