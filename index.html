@@ -408,6 +408,12 @@
     </div>
     <div id="cmp-result" style="margin-top:12px"></div>
   </div>
+
+  <!-- BLOQUE 8 — Indicadores GLASS/OMS con semáforo -->
+  <div class="card">
+    <div class="card-title">📊 Indicadores GLASS <span style="font-size:11px;color:var(--text-muted);font-weight:400">· WHO GLASS-AMU 2023 / COCEMI 2024</span></div>
+    <div id="glass-panel"></div>
+  </div>
 </div>
 
 <!-- ═══════════════════════════════════════════ -->
@@ -2343,6 +2349,11 @@
         <div><label>Meta AWaRe Acceso (%)</label><input type="number" id="cfg-aware-meta" value="60" min="0" max="100"></div>
         <div><label>Meta Desescalamiento (%)</label><input type="number" id="cfg-desesc-meta" value="40" min="0" max="100"></div>
         <div><label>Umbral alerta carbapenémicos (% vs mes anterior)</label><input type="number" id="cfg-carba-umbral" value="20" min="0" max="500"></div>
+        <div><label>GLASS · Meta DDD carbapenémicos (&lt;)</label><input type="number" id="cfg-glass-carba" value="5" min="0" max="100" step="0.1"></div>
+        <div><label>GLASS · Meta HMC+ &lt;24h (%)</label><input type="number" id="cfg-glass-h24" value="80" min="0" max="100"></div>
+        <div><label>GLASS · Meta contaminación HMC (&lt; %)</label><input type="number" id="cfg-glass-contam" value="3" min="0" max="100" step="0.1"></div>
+        <div><label>GLASS · Tasa positiva HMC mín (%)</label><input type="number" id="cfg-glass-tasa-min" value="6" min="0" max="100"></div>
+        <div><label>GLASS · Tasa positiva HMC máx (%)</label><input type="number" id="cfg-glass-tasa-max" value="12" min="0" max="100"></div>
       </div>
       <button class="btn btn-primary" onclick="guardarConfig()">💾 Guardar</button>
       <span id="cfg-msg" style="font-size:13px;color:var(--green);margin-left:10px"></span>
@@ -2554,7 +2565,7 @@ const AWARE_TEXT = { 'Acceso':'#155724','Control':'#856404','Reserva':'#721C24' 
 // ══════════════════════════════════════════════════════
 let estado = {
   mesActivo: '2026-07',
-  config: { inst:'GREMEDA', ciudad:'Artigas, Uruguay', awareMeta:70, desescMeta:40, carbaUmbral:20 },
+  config: { inst:'GREMEDA', ciudad:'Artigas, Uruguay', awareMeta:70, desescMeta:40, carbaUmbral:20, glassCarba:5, glassH24:80, glassContam:3, glassTasaMin:6, glassTasaMax:12 },
   consumo: [],    // { mes, servicio, atb, aware, gramos, dddOms, dddTot, diasP, dddDen }
   auditorias: [], // { fecha, hc, edad, servicio, foco, atb, duracion, indicacion, espectro, durEval, desesc, micro, germen, obs }
   cultivos: [],   // { fecha, servicio, muestra, germen, mecanismo, carbaSens, hc }
@@ -2620,6 +2631,10 @@ function actualizarUI(){
   document.getElementById('cfg-aware-meta').value = estado.config.awareMeta;
   document.getElementById('cfg-desesc-meta').value = estado.config.desescMeta;
   document.getElementById('cfg-carba-umbral').value = (estado.config.carbaUmbral!=null?estado.config.carbaUmbral:20);
+  const _gc=estado.config;
+  const _sv=(id,v)=>{const el=document.getElementById(id); if(el&&v!=null) el.value=v;};
+  _sv('cfg-glass-carba', _gc.glassCarba!=null?_gc.glassCarba:5); _sv('cfg-glass-h24', _gc.glassH24!=null?_gc.glassH24:80);
+  _sv('cfg-glass-contam', _gc.glassContam!=null?_gc.glassContam:3); _sv('cfg-glass-tasa-min', _gc.glassTasaMin!=null?_gc.glassTasaMin:6); _sv('cfg-glass-tasa-max', _gc.glassTasaMax!=null?_gc.glassTasaMax:12);
   document.getElementById('cfg-mes-activo').value = estado.mesActivo;
   // populate selects
   if(!estado.dot) estado.dot=[];
@@ -2737,6 +2752,45 @@ function compararPeriodos(){
     rows.map(r=>'<tr><td>'+r.lbl+'</td>'+cell(ma,r)+cell(mb,r)+delta(r)+'</tr>').join('')+
     '</tbody></table></div>';
 }
+// BLOQUE 8 — Indicadores GLASS/OMS con semáforo
+function hmcAgg(mes){
+  const r=(estado.hmc||[]).filter(h=>h.mes===mes);
+  if(!r.length) return null;
+  const sum=k=>r.reduce((s,h)=>s+(parseFloat(h[k])||0),0);
+  const epis=sum('episodios'), pos=sum('positivos'), cont=sum('contam'), h24=sum('h24');
+  return { h24pct: pos>0?h24/pos*100:null, contamPct: epis>0?cont/epis*100:null, posPct: epis>0?pos/epis*100:null };
+}
+function glassSem(val, dir, meta){
+  const G={e:'🟢',c:'var(--green)'}, Y={e:'🟡',c:'var(--amber)'}, R={e:'🔴',c:'var(--red)'}, N={e:'—',c:'var(--text-muted)'};
+  if(val==null) return N;
+  if(dir==='ge'){ if(val>=meta) return G; if(val>=meta*0.8) return Y; return R; }
+  if(dir==='lt'){ if(val<meta) return G; if(val<=meta*1.2) return Y; return R; }
+  if(dir==='range'){ const min=meta[0],max=meta[1]; if(val>=min&&val<=max) return G; if(val>=min*0.8&&val<=max*1.2) return Y; return R; }
+  return N;
+}
+function renderGLASS(){
+  const el=document.getElementById('glass-panel'); if(!el) return;
+  const mes=estado.mesActivo, cfg=estado.config;
+  const aware=awarePctMes(mes), carba=carbaDensidadMes(mes);
+  const aud=estado.auditorias.filter(a=>a.fecha&&a.fecha.startsWith(mes));
+  const desAplic=aud.filter(a=>!['no-aplica','pendiente',''].includes(a.desesc));
+  const desesc=desAplic.length>0?Math.round(desAplic.filter(a=>a.desesc==='si').length/desAplic.length*100):null;
+  const hmc=hmcAgg(mes);
+  const awareMeta=cfg.awareMeta!=null?cfg.awareMeta:70, desescMeta=cfg.desescMeta!=null?cfg.desescMeta:40;
+  const gCarba=cfg.glassCarba!=null?cfg.glassCarba:5, gH24=cfg.glassH24!=null?cfg.glassH24:80, gCont=cfg.glassContam!=null?cfg.glassContam:3, gTMin=cfg.glassTasaMin!=null?cfg.glassTasaMin:6, gTMax=cfg.glassTasaMax!=null?cfg.glassTasaMax:12;
+  const h24v=hmc?hmc.h24pct:null, contv=hmc?hmc.contamPct:null, posv=hmc?hmc.posPct:null;
+  const rows=[
+    {lbl:'% ATB Acceso AWaRe', val:aware, meta:'≥'+awareMeta+'%', fmt:v=>v+'%', sem:glassSem(aware,'ge',awareMeta)},
+    {lbl:'DDD carbapenémicos /100dp', val:carba, meta:'<'+gCarba, fmt:v=>v.toFixed(1), sem:glassSem(carba,'lt',gCarba)},
+    {lbl:'% desescalamiento', val:desesc, meta:'≥'+desescMeta+'%', fmt:v=>v+'%', sem:glassSem(desesc,'ge',desescMeta)},
+    {lbl:'% HMC+ <24h', val:h24v, meta:'≥'+gH24+'%', fmt:v=>Math.round(v)+'%', sem:glassSem(h24v,'ge',gH24)},
+    {lbl:'Contaminación HMC', val:contv, meta:'<'+gCont+'%', fmt:v=>v.toFixed(1)+'%', sem:glassSem(contv,'lt',gCont)},
+    {lbl:'Tasa positiva HMC', val:posv, meta:gTMin+'–'+gTMax+'%', fmt:v=>v.toFixed(1)+'%', sem:glassSem(posv,'range',[gTMin,gTMax])},
+  ];
+  el.innerHTML='<div style="overflow-x:auto"><table class="data-table"><thead><tr><th>Indicador</th><th>Valor</th><th>Meta</th><th>Estado</th></tr></thead><tbody>'+
+    rows.map(r=>'<tr><td>'+r.lbl+'</td><td>'+(r.val!=null?esc(r.fmt(r.val)):'<span style="color:var(--text-muted)">Sin datos</span>')+'</td><td>'+r.meta+'</td><td style="color:'+r.sem.c+';font-weight:700;font-size:16px">'+r.sem.e+'</td></tr>').join('')+
+    '</tbody></table></div>';
+}
 function renderDashboard(){
   const mes = estado.mesActivo;
   const consumoMes = estado.consumo.filter(c=>c.mes===mes);
@@ -2782,6 +2836,9 @@ function renderDashboard(){
 
   // BLOQUE 4 — tendencia AWaRe
   renderAwareTrend();
+
+  // BLOQUE 8 — indicadores GLASS
+  renderGLASS();
 
   // Chart servicios → CSS bar
   const servicios = [...new Set(consumoMes.map(c=>c.servicio))];
@@ -3830,6 +3887,11 @@ function guardarConfig(){
   estado.config.awareMeta = parseInt(document.getElementById('cfg-aware-meta').value)||70;
   estado.config.desescMeta = parseInt(document.getElementById('cfg-desesc-meta').value)||40;
   estado.config.carbaUmbral = parseInt(document.getElementById('cfg-carba-umbral').value)||20;
+  estado.config.glassCarba = parseFloat(document.getElementById('cfg-glass-carba').value)||5;
+  estado.config.glassH24 = parseInt(document.getElementById('cfg-glass-h24').value)||80;
+  estado.config.glassContam = parseFloat(document.getElementById('cfg-glass-contam').value)||3;
+  estado.config.glassTasaMin = parseInt(document.getElementById('cfg-glass-tasa-min').value)||6;
+  estado.config.glassTasaMax = parseInt(document.getElementById('cfg-glass-tasa-max').value)||12;
   guardarEstado(); actualizarUI();
   document.getElementById('cfg-msg').textContent='✅ Guardado';
   setTimeout(()=>document.getElementById('cfg-msg').textContent='',2000);
