@@ -2277,6 +2277,7 @@
         <div><label>Ciudad / Departamento</label><input id="cfg-ciudad" value="Artigas, Uruguay"></div>
         <div><label>Meta AWaRe Acceso (%)</label><input type="number" id="cfg-aware-meta" value="60" min="0" max="100"></div>
         <div><label>Meta Desescalamiento (%)</label><input type="number" id="cfg-desesc-meta" value="40" min="0" max="100"></div>
+        <div><label>Umbral alerta carbapenémicos (% vs mes anterior)</label><input type="number" id="cfg-carba-umbral" value="20" min="0" max="500"></div>
       </div>
       <button class="btn btn-primary" onclick="guardarConfig()">💾 Guardar</button>
       <span id="cfg-msg" style="font-size:13px;color:var(--green);margin-left:10px"></span>
@@ -2488,7 +2489,7 @@ const AWARE_TEXT = { 'Acceso':'#155724','Control':'#856404','Reserva':'#721C24' 
 // ══════════════════════════════════════════════════════
 let estado = {
   mesActivo: '2026-07',
-  config: { inst:'GREMEDA', ciudad:'Artigas, Uruguay', awareMeta:70, desescMeta:40 },
+  config: { inst:'GREMEDA', ciudad:'Artigas, Uruguay', awareMeta:70, desescMeta:40, carbaUmbral:20 },
   consumo: [],    // { mes, servicio, atb, aware, gramos, dddOms, dddTot, diasP, dddDen }
   auditorias: [], // { fecha, hc, edad, servicio, foco, atb, duracion, indicacion, espectro, durEval, desesc, micro, germen, obs }
   cultivos: [],   // { fecha, servicio, muestra, germen, mecanismo, carbaSens, hc }
@@ -2551,6 +2552,7 @@ function actualizarUI(){
   document.getElementById('cfg-ciudad').value = estado.config.ciudad;
   document.getElementById('cfg-aware-meta').value = estado.config.awareMeta;
   document.getElementById('cfg-desesc-meta').value = estado.config.desescMeta;
+  document.getElementById('cfg-carba-umbral').value = (estado.config.carbaUmbral!=null?estado.config.carbaUmbral:20);
   document.getElementById('cfg-mes-activo').value = estado.mesActivo;
   // populate selects
   if(!estado.dot) estado.dot=[];
@@ -2681,6 +2683,20 @@ function renderDashboard(){
   }
 }
 
+// BLOQUE 6 — mes anterior (AAAA-MM) y densidad de carbapenémicos por mes
+function mesAnterior(mes){
+  if(!mes) return null;
+  const parts=mes.split('-'); const y=parseInt(parts[0],10), m=parseInt(parts[1],10);
+  const d=new Date(y, m-2, 1);
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+}
+function carbaDensidadMes(mes){
+  if(!mes) return null;
+  const mesItems=(estado.consumo||[]).filter(c=>c.mes===mes);
+  if(!mesItems.length) return null; // sin datos del mes previo → no comparar
+  const carba=mesItems.filter(c=>['Meropenem','Imipenem-cilastatina','Ertapenem'].includes(c.atb));
+  return densidadInst(carba);
+}
 function renderAlertas(consumoMes){
   const div = document.getElementById('dash-alertas');
   const alertas = [];
@@ -2690,6 +2706,16 @@ function renderAlertas(consumoMes){
   const totalCarba = densidadInst(carbaItems);
   if(totalCarba>5) alertas.push({tipo:'danger', ico:'🚨', tit:'Alto consumo de carbapenémicos', desc:`${totalCarba.toFixed(1)} DDD/100 días-paciente (umbral: 5). Verificar indicaciones.`});
   else if(totalCarba>2) alertas.push({tipo:'warn', ico:'⚠️', tit:'Consumo moderado de carbapenémicos', desc:`${totalCarba.toFixed(1)} DDD/100 días-paciente. Monitorear.`});
+
+  // BLOQUE 6 — aumento vs mes anterior (umbral configurable)
+  const carbaPrev = carbaDensidadMes(mesAnterior(estado.mesActivo));
+  if(carbaPrev!=null && carbaPrev>0){
+    const inc = (totalCarba - carbaPrev) / carbaPrev * 100;
+    const umbral = (estado.config.carbaUmbral!=null?estado.config.carbaUmbral:20);
+    if(inc > umbral){
+      alertas.push({tipo:'danger', ico:'⚠', tit:'Aumento de consumo de carbapenémicos: ', desc:`+${inc.toFixed(0)}% respecto al mes anterior (${carbaPrev.toFixed(1)}→${totalCarba.toFixed(1)} DDD/100 dp; umbral ${umbral}%). Revisar auditorías.`});
+    }
+  }
 
   // Reserva > 0
   const reservaItems = consumoMes.filter(c=>c.aware==='Reserva'&&!['Meropenem','Imipenem-cilastatina','Ertapenem'].includes(c.atb));
@@ -3512,6 +3538,7 @@ function guardarConfig(){
   estado.config.ciudad = document.getElementById('cfg-ciudad').value;
   estado.config.awareMeta = parseInt(document.getElementById('cfg-aware-meta').value)||70;
   estado.config.desescMeta = parseInt(document.getElementById('cfg-desesc-meta').value)||40;
+  estado.config.carbaUmbral = parseInt(document.getElementById('cfg-carba-umbral').value)||20;
   guardarEstado(); actualizarUI();
   document.getElementById('cfg-msg').textContent='✅ Guardado';
   setTimeout(()=>document.getElementById('cfg-msg').textContent='',2000);
