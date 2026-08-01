@@ -262,7 +262,7 @@
   <div class="logo-badge">🦠</div>
   <div class="logo-text">Resist<span>Smart</span></div>
   <div class="mes-badge" onclick="openMesModal()">📅 <span id="mes-activo-label">Jul 2026</span></div>
-  <div class="inst-badge">GREMEDA · Artigas</div>
+  <div class="inst-badge"><span class="inst-name">GREMEDA</span> · Artigas</div>
   <button class="hamburger" onclick="toggleSidebar()" aria-label="Menú">☰</button>
 </header>
 <div class="sidebar-overlay" id="sidebar-overlay" onclick="closeSidebar()"></div>
@@ -324,7 +324,7 @@
 <!-- ═══════════════════════════════════════════ -->
 <div id="page-dashboard" class="page active">
   <div class="page-title">Plataforma PROA</div>
-  <div class="page-sub" id="dash-sub">Resumen mensual · <span id="dash-mes"></span> · GREMEDA, Artigas</div>
+  <div class="page-sub" id="dash-sub">Resumen mensual · <span id="dash-mes"></span> · <span class="inst-name">GREMEDA</span>, Artigas</div>
 
   <!-- Alertas activas -->
   <div id="dash-alertas"></div>
@@ -948,13 +948,13 @@
 <!-- ═══════════════════════════════════════════ -->
 <div id="page-protocolos" class="page">
   <div class="page-title">Protocolos y Calculadoras</div>
-  <div class="page-sub">Guías RMU 2024 · Tratamiento empírico GREMEDA · Scores de riesgo</div>
+  <div class="page-sub">Guías RMU 2024 · Tratamiento empírico <span class="inst-name">GREMEDA</span> · Scores de riesgo</div>
 
   <div class="tab-bar">
     <button class="tab-btn active" onclick="protTab('carbapenemasa',this)">🦠 Carbapenemasas</button>
     <button class="tab-btn" onclick="protTab('scores',this)">🎯 Scores de Riesgo</button>
     <button class="tab-btn" onclick="protTab('profilaxis',this)">🔒 Profilaxis Qx</button>
-    <button class="tab-btn" onclick="protTab('empirico',this)">📋 Empírico GREMEDA</button>
+    <button class="tab-btn" onclick="protTab('empirico',this)">📋 Empírico <span class="inst-name">GREMEDA</span></button>
   </div>
 
   <!-- Protocolos Carbapenemasas -->
@@ -1088,7 +1088,7 @@
       <div><strong>Meta PROA:</strong> Adherencia a profilaxis quirúrgica &gt;90% · Dosis única preoperatoria · Administrar 30-60 min antes de incisión</div>
     </div>
     <div class="card">
-      <div class="card-title">Guía de Profilaxis Antibiótica Quirúrgica — GREMEDA</div>
+      <div class="card-title">Guía de Profilaxis Antibiótica Quirúrgica — <span class="inst-name">GREMEDA</span></div>
       <table>
         <thead><tr><th>Procedimiento</th><th>Antibiótico elección</th><th>Dosis</th><th>Duración</th><th>Alternativa alergia PNC</th></tr></thead>
         <tbody>
@@ -1107,7 +1107,7 @@
   <!-- Empírico GREMEDA -->
   <div id="prot-empirico" style="display:none">
     <div class="card">
-      <div class="card-title">Tratamiento Empírico Institucional — GREMEDA</div>
+      <div class="card-title">Tratamiento Empírico Institucional — <span class="inst-name">GREMEDA</span></div>
       <div class="alert-banner info">
         <div class="alert-icon">📋</div>
         <div>Guías adaptadas al perfil de resistencia local. Revisar periódicamente según antibiograma institucional acumulado.</div>
@@ -1208,7 +1208,7 @@
 <!-- ═══════════════════════════════════════════ -->
 <div id="page-complicaciones" class="page">
   <div class="page-title">Complicaciones de Antibióticos</div>
-  <div class="page-sub">Vigilancia de reacciones adversas · Farmacovigilancia PROA · GREMEDA</div>
+  <div class="page-sub">Vigilancia de reacciones adversas · Farmacovigilancia PROA · <span class="inst-name">GREMEDA</span></div>
 
   <div class="tab-bar">
     <button class="tab-btn active" onclick="compTab('registro',this)">＋ Registrar</button>
@@ -1353,7 +1353,7 @@
   <div id="comp-referencia" style="display:none">
     <div class="alert-banner info">
       <div class="alert-icon">📋</div>
-      <div><strong>Referencia rápida de reacciones adversas — antibióticos más frecuentes en GREMEDA</strong><br>
+      <div><strong>Referencia rápida de reacciones adversas — antibióticos más frecuentes en <span class="inst-name">GREMEDA</span></strong><br>
       Basado en fichas técnicas y RMU 2024. Ante duda, consultar infectología o farmacología.</div>
     </div>
 
@@ -1466,7 +1466,7 @@
 <!-- ═══════════════════════════════════════════ -->
 <div id="page-gasto" class="page">
   <div class="page-title">Gasto en Antimicrobianos</div>
-  <div class="page-sub">Registro de costos por ATB · Farmacia GREMEDA · Indicador de impacto económico PROA</div>
+  <div class="page-sub">Registro de costos por ATB · Farmacia <span class="inst-name">GREMEDA</span> · Indicador de impacto económico PROA</div>
 
   <div class="tab-bar">
     <button class="tab-btn active" onclick="gastoTab('registro',this)">＋ Registrar</button>
@@ -1978,7 +1978,7 @@
 <!-- ═══════════════════════════════════════════ -->
 <div id="page-autoevaluacion" class="page">
   <div class="page-title">Autoevaluación PROA</div>
-  <div class="page-sub">Cuestionario GLASS OPS/OMS · Indicadores de capacidad institucional · GREMEDA</div>
+  <div class="page-sub">Cuestionario GLASS OPS/OMS · Indicadores de capacidad institucional · <span class="inst-name">GREMEDA</span></div>
 
   <div class="alert-banner info">
     <div class="alert-icon">ℹ️</div>
@@ -2059,7 +2059,7 @@
 <!-- ═══════════════════════════════════════════ -->
 <div id="page-ayuda" class="page">
   <div class="page-title">Ayuda — Manual de Uso y Conceptos</div>
-  <div class="page-sub">Guía práctica para el equipo PROA · GREMEDA</div>
+  <div class="page-sub">Guía práctica para el equipo PROA · <span class="inst-name">GREMEDA</span></div>
 
   <div class="tab-bar">
     <button class="tab-btn active" onclick="ayudaTab('manual',this)">📋 Manual de Uso</button>
@@ -2273,7 +2273,7 @@
     <div class="card">
       <div class="card-title">Datos de la Institución</div>
       <div class="form-row">
-        <div><label>Nombre institución</label><input id="cfg-inst" value="GREMEDA"></div>
+        <div><label>Nombre institución</label><input id="cfg-inst" value="GREMEDA" placeholder="Ej: Hospital Regional..."></div>
         <div><label>Ciudad / Departamento</label><input id="cfg-ciudad" value="Artigas, Uruguay"></div>
         <div><label>Meta AWaRe Acceso (%)</label><input type="number" id="cfg-aware-meta" value="60" min="0" max="100"></div>
         <div><label>Meta Desescalamiento (%)</label><input type="number" id="cfg-desesc-meta" value="40" min="0" max="100"></div>
@@ -2530,7 +2530,16 @@ function goTo(page){
   if(page==='informe') {}
 }
 
+// BLOQUE 2 — nombre de institución configurable (fallback "Mi Institución")
+function instName(){ return ((estado.config&&estado.config.inst)||'').trim() || 'Mi Institución'; }
+function aplicarInstitucion(){
+  var nom=instName();
+  try{ document.title='ResistSmart — '+nom; }catch(e){}
+  document.querySelectorAll('.inst-name').forEach(function(el){ el.textContent=nom; });
+}
+
 function actualizarUI(){
+  aplicarInstitucion();
   // Etiqueta mes
   const [y,m] = estado.mesActivo.split('-');
   const meses=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
@@ -3434,7 +3443,7 @@ function generarInforme(){
     <div style="max-width:800px;margin:0 auto">
       <div style="text-align:center;border-bottom:3px solid var(--navy);padding-bottom:20px;margin-bottom:24px">
         <div style="font-size:22px;font-weight:900;color:var(--navy)">INFORME MENSUAL PROA</div>
-        <div style="font-size:14px;color:var(--text-muted);margin-top:4px">GREMEDA · Artigas, Uruguay</div>
+        <div style="font-size:14px;color:var(--text-muted);margin-top:4px">${instName()} · Artigas, Uruguay</div>
         <div style="font-size:14px;color:var(--text-muted)">${meses[parseInt(m)-1]} ${y}</div>
         <div style="font-size:13px;margin-top:8px">Responsable: <strong>${resp}</strong>${reunion?` · Próxima reunión CCI: <strong>${reunion}</strong>`:''}</div>
       </div>
@@ -3488,7 +3497,7 @@ function generarInforme(){
       </div>`:''}
 
       <div style="font-size:11px;color:var(--text-muted);text-align:center;border-top:1px solid var(--border);padding-top:16px;margin-top:24px">
-        Generado por ResistSmart · GREMEDA · Sistema de Optimización de Antimicrobianos (PROA)
+        Generado por ResistSmart · ${instName()} · Sistema de Optimización de Antimicrobianos (PROA)
       </div>
     </div>`;
   document.getElementById('informe-preview').style.display='block';
@@ -4433,7 +4442,7 @@ function generarInformeAE(){
   });
   const dimLabels=['Compromiso Institucional','Equipo y Recursos','Vigilancia Consumo','Microbiología','Intervenciones Clínicas','Educación'];
   alert(
-    'AUTOEVALUACIÓN PROA — GREMEDA ' + anio + '\n' +
+    'AUTOEVALUACIÓN PROA — ' + instName() + ' ' + anio + '\n' +
     '═══════════════════════════════\n' +
     'Evaluador: ' + (eval_||'—') + '\n' +
     'Puntaje total: ' + cumplidos + '/' + total + ' (' + pct + '%)\n' +
@@ -4622,7 +4631,7 @@ function generarInformeAnual(){
       <div style="text-align:center;border-bottom:4px solid var(--navy);padding-bottom:24px;margin-bottom:28px">
         <div style="font-size:11px;text-transform:uppercase;letter-spacing:2px;color:var(--text-muted);margin-bottom:8px">INFORME ANUAL</div>
         <div style="font-size:26px;font-weight:900;color:var(--navy)">Programa de Optimización de Antimicrobianos</div>
-        <div style="font-size:18px;font-weight:700;color:var(--green);margin-top:4px">GREMEDA · Artigas, Uruguay</div>
+        <div style="font-size:18px;font-weight:700;color:var(--green);margin-top:4px">${instName()} · Artigas, Uruguay</div>
         <div style="font-size:15px;color:var(--text-muted);margin-top:6px">Año ${anio}</div>
         <div style="font-size:13px;margin-top:8px">Responsable: <strong>${resp}</strong></div>
       </div>
@@ -4672,7 +4681,7 @@ function generarInformeAnual(){
       ${objetivos?`<div style="margin-bottom:16px"><div style="font-size:13px;font-weight:700;color:var(--navy);margin-bottom:6px">🎯 Objetivos ${parseInt(anio)+1}</div><div style="font-size:13px;line-height:1.6;padding:12px;background:var(--blue-pale);border-radius:8px">${objetivos.replace(/\n/g,'<br>')}</div></div>`:''}
 
       <div style="font-size:11px;color:var(--text-muted);text-align:center;border-top:1px solid var(--border);padding-top:14px;margin-top:20px">
-        Generado por ResistSmart · GREMEDA · ${new Date().toLocaleDateString('es-UY')}
+        Generado por ResistSmart · ${instName()} · ${new Date().toLocaleDateString('es-UY')}
       </div>
     </div>`;
 
