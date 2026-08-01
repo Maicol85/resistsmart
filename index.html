@@ -391,6 +391,12 @@
       <div class="empty-state"><div class="empty-icon">🧫</div><p>Registrá cultivos en el módulo Resistencia Local</p></div>
     </div>
   </div>
+
+  <!-- BLOQUE 4 — Tendencia % AWaRe Acceso -->
+  <div class="card">
+    <div class="card-title">📈 Tendencia % AWaRe Acceso</div>
+    <div id="aware-trend"></div>
+  </div>
 </div>
 
 <!-- ═══════════════════════════════════════════ -->
@@ -2638,6 +2644,37 @@ function densidadInst(records){
   return den>0 ? (num/den)*100 : 0;
 }
 
+// BLOQUE 4 — % AWaRe Acceso de un mes + gráfico de tendencia SVG
+function awarePctMes(mes){
+  const c=estado.consumo.filter(x=>x.mes===mes);
+  const tot=c.reduce((s,x)=>s+(x.dddTot||0),0);
+  if(tot<=0) return null;
+  const acc=c.filter(x=>x.aware==='Acceso').reduce((s,x)=>s+(x.dddTot||0),0);
+  return Math.round(acc/tot*100);
+}
+function renderAwareTrend(){
+  const el=document.getElementById('aware-trend'); if(!el) return;
+  const meses=[...new Set(estado.consumo.map(c=>c.mes))].filter(Boolean).sort();
+  const pts=[]; meses.forEach(m=>{ const p=awarePctMes(m); if(p!=null) pts.push({m,p}); });
+  const last=pts.slice(-12);
+  if(last.length<2){ el.innerHTML='<p style="color:var(--text-muted);text-align:center;padding:20px">Datos insuficientes para mostrar tendencia (se necesitan al menos 2 meses con consumo cargado).</p>'; return; }
+  const meta=(estado.config&&estado.config.awareMeta!=null)?estado.config.awareMeta:70;
+  const W=680,H=240,ml=38,mr=16,mt=16,mb=40, innerW=W-ml-mr, innerH=H-mt-mb, mn=0, mx=100;
+  const X=i=> ml + (last.length===1?innerW/2:i*innerW/(last.length-1));
+  const Y=v=> mt + innerH*(1-(v-mn)/(mx-mn));
+  const line=last.map((x,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(x.p).toFixed(1)).join(' ');
+  const dots=last.map((x,i)=>`<circle cx="${X(i).toFixed(1)}" cy="${Y(x.p).toFixed(1)}" r="3.5" fill="#1a7f5a"><title>${x.m}: ${x.p}%</title></circle>`).join('');
+  const ry=Y(meta).toFixed(1);
+  const metaLine=`<line x1="${ml}" y1="${ry}" x2="${W-mr}" y2="${ry}" stroke="#e0a800" stroke-width="1.5" stroke-dasharray="5 4"/><text x="${W-mr}" y="${(parseFloat(ry)-3)}" text-anchor="end" font-size="10" fill="#e0a800">meta ${meta}%</text>`;
+  const xlabels=last.map((x,i)=>`<text x="${X(i).toFixed(1)}" y="${H-mb+16}" text-anchor="middle" font-size="9" fill="#7a8699">${esc(x.m.slice(2))}</text>`).join('');
+  el.innerHTML=`<div style="overflow-x:auto"><svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:${W}px">`+
+    `<line x1="${ml}" y1="${mt}" x2="${ml}" y2="${H-mb}" stroke="#cbd5e1"/>`+
+    `<line x1="${ml}" y1="${H-mb}" x2="${W-mr}" y2="${H-mb}" stroke="#cbd5e1"/>`+
+    `<text x="${ml-6}" y="${mt+4}" text-anchor="end" font-size="9" fill="#7a8699">100%</text>`+
+    `<text x="${ml-6}" y="${H-mb}" text-anchor="end" font-size="9" fill="#7a8699">0%</text>`+
+    metaLine+`<path d="${line}" fill="none" stroke="#1a7f5a" stroke-width="2.5"/>`+dots+xlabels+
+  `</svg></div>`;
+}
 function renderDashboard(){
   const mes = estado.mesActivo;
   const consumoMes = estado.consumo.filter(c=>c.mes===mes);
@@ -2680,6 +2717,9 @@ function renderDashboard(){
 
   // Alertas
   renderAlertas(consumoMes);
+
+  // BLOQUE 4 — tendencia AWaRe
+  renderAwareTrend();
 
   // Chart servicios → CSS bar
   const servicios = [...new Set(consumoMes.map(c=>c.servicio))];
