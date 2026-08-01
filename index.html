@@ -1694,11 +1694,16 @@
     </div>
 
     <!-- KPIs ahorro -->
-    <div class="grid-3" style="margin-bottom:16px">
+    <div class="grid-4" style="margin-bottom:16px">
       <div class="kpi good">
         <div class="kpi-label">Ahorro Total Acumulado</div>
         <div class="kpi-val" id="kpi-ahorro-total">$ 0</div>
         <div class="kpi-unit">$ UYU</div>
+      </div>
+      <div class="kpi good">
+        <div class="kpi-label">Ahorro proyectado anual</div>
+        <div class="kpi-val" id="kpi-ahorro-anual">$ 0</div>
+        <div class="kpi-unit">mes activo × 12</div>
       </div>
       <div class="kpi">
         <div class="kpi-label">Intervenciones PROA</div>
@@ -1710,6 +1715,11 @@
         <div class="kpi-val" id="kpi-ahorro-prom">—</div>
         <div class="kpi-unit">$ UYU</div>
       </div>
+    </div>
+    <!-- BLOQUE 7 — gráfico de ahorro por tipo de intervención -->
+    <div class="card" style="margin-bottom:16px">
+      <div class="card-title">Ahorro por tipo de intervención</div>
+      <div id="ahorro-chart"></div>
     </div>
 
     <div class="card">
@@ -3595,6 +3605,27 @@ function guardarAhorro(){
   ['ah-dias','ah-precio-dia','ah-ahorro','ah-desc'].forEach(id=>{ const el=document.getElementById(id); if(el) el.value=''; });
 }
 
+// BLOQUE 7 — gráfico de barras SVG de ahorro por tipo de intervención
+function ahorroBarChart(ahorros){
+  const el=document.getElementById('ahorro-chart'); if(!el) return;
+  const labels={desescalamiento:'Desescalamiento',suspension:'Suspensión',oral:'Cambio IV→oral',duracion:'Reducción duración',dosis:'Optim. dosis'};
+  const order=['desescalamiento','suspension','oral','duracion','dosis'];
+  const sums={}; order.forEach(k=>sums[k]=0);
+  ahorros.forEach(a=>{ if(sums[a.tipo]==null) sums[a.tipo]=0; sums[a.tipo]+=(a.ahorro||0); });
+  const data=Object.keys(sums).filter(k=>sums[k]>0).sort((a,b)=>sums[b]-sums[a]).map(k=>({label:labels[k]||k,v:sums[k]}));
+  if(!data.length){ el.innerHTML='<p style="color:var(--text-muted);padding:12px">Sin intervenciones registradas.</p>'; return; }
+  const max=Math.max.apply(null,data.map(d=>d.v));
+  const W=680, barH=26, gap=12, ml=150, mr=90, mt=8;
+  const H=mt*2 + data.length*(barH+gap);
+  const bars=data.map((d,i)=>{
+    const y=mt+i*(barH+gap);
+    const w=max>0?(W-ml-mr)*(d.v/max):0;
+    return `<text x="${ml-8}" y="${y+barH/2+4}" text-anchor="end" font-size="11" fill="#334155">${esc(d.label)}</text>`+
+      `<rect x="${ml}" y="${y}" width="${w.toFixed(1)}" height="${barH}" rx="4" fill="#1a7f5a"/>`+
+      `<text x="${(ml+w+6).toFixed(1)}" y="${y+barH/2+4}" font-size="11" font-weight="700" fill="#1a7f5a">$ ${Math.round(d.v).toLocaleString('es-UY')}</text>`;
+  }).join('');
+  el.innerHTML=`<div style="overflow-x:auto"><svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:${W}px">${bars}</svg></div>`;
+}
 function renderAhorro(){
   const ahorros = estado.ahorros;
   const totalAhorro = ahorros.reduce((s,a)=>s+a.ahorro,0);
@@ -3604,6 +3635,10 @@ function renderAhorro(){
   setEl('kpi-ahorro-total','$ '+formatNum(totalAhorro));
   setEl('kpi-ahorro-count', ahorros.length);
   setEl('kpi-ahorro-prom', ahorros.length>0 ? '$ '+formatNum(promAhorro) : '—');
+  // BLOQUE 7 — proyección anual (ahorro del mes activo × 12) + gráfico por tipo
+  const ahMes = ahorros.filter(a=>a.fecha&&a.fecha.startsWith(estado.mesActivo)).reduce((s,a)=>s+(a.ahorro||0),0);
+  setEl('kpi-ahorro-anual','$ '+formatNum(ahMes*12));
+  ahorroBarChart(ahorros);
 
   const tbody = document.getElementById('tbody-ahorro');
   if(!tbody) return;
