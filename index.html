@@ -1147,8 +1147,13 @@
       <div><label>Próxima reunión CCI</label><input type="date" id="inf-reunion"></div>
     </div>
     <div class="form-row">
-      <div><label>Observaciones y recomendaciones del mes</label>
-        <textarea id="inf-obs" placeholder="Hallazgos principales, alertas, recomendaciones para el comité..."></textarea>
+      <div><label>Resumen automático del período (editable) <span style="font-size:11px;color:var(--text-muted)">— usá ⚡ para pre-completarlo con los datos del mes</span></label>
+        <textarea id="inf-resumen" rows="8" placeholder="Presioná «⚡ Generar automáticamente» para pre-completar con AWaRe, carbapenémicos, desescalamiento, top microorganismos y antimicrobianos, alertas MDR, ahorro PROA y complicaciones. Podés editarlo antes de imprimir."></textarea>
+      </div>
+    </div>
+    <div class="form-row">
+      <div><label>Observaciones adicionales</label>
+        <textarea id="inf-obs" placeholder="Recomendaciones para el comité, notas del equipo PROA…"></textarea>
       </div>
     </div>
     <div class="flex gap-8">
@@ -1157,6 +1162,7 @@
     <button class="tab-btn" onclick="informeTab('anual',this)">📊 Informe Anual</button>
   </div>
   <div id="inf-tab-mensual">
+    <button class="btn btn-navy" onclick="generarInformeAuto()">⚡ Generar automáticamente</button>
     <button class="btn btn-navy" onclick="generarInforme()">🖨 Ver Informe Completo</button>
       <button class="btn btn-primary" onclick="imprimirInforme()">📄 Imprimir / PDF</button>
     </div>
@@ -3541,6 +3547,39 @@ function exportGasto(){
 // ══════════════════════════════════════════════════════
 // INFORME
 // ══════════════════════════════════════════════════════
+// BLOQUE 3 — top helpers + resumen automático editable
+function informeTop(arr){ const m={}; arr.forEach(k=>{ if(k) m[k]=(m[k]||0)+1; }); return Object.keys(m).map(k=>({k,n:m[k]})).sort((a,b)=>b.n-a.n).slice(0,3); }
+function informeTopByDDD(cons){ const m={}; cons.forEach(c=>{ m[c.atb]=(m[c.atb]||0)+(c.dddTot||0); }); return Object.keys(m).map(k=>({k,n:m[k]})).sort((a,b)=>b.n-a.n).slice(0,3); }
+function generarInformeAuto(){
+  const mes=document.getElementById('inf-mes').value;
+  const cons=estado.consumo.filter(c=>c.mes===mes);
+  const aud=estado.auditorias.filter(a=>a.fecha&&a.fecha.startsWith(mes));
+  const cult=estado.cultivos.filter(c=>c.fecha&&c.fecha.startsWith(mes));
+  const totalDDD=cons.reduce((s,c)=>s+c.dddTot,0);
+  const accDDD=cons.filter(c=>c.aware==='Acceso').reduce((s,c)=>s+c.dddTot,0);
+  const pctAcc=totalDDD>0?Math.round(accDDD/totalDDD*100):null;
+  const dddCarba=carbaDensidadMes(mes);
+  const desAplic=aud.filter(a=>!['no-aplica','pendiente',''].includes(a.desesc));
+  const pctDes=desAplic.length>0?Math.round(desAplic.filter(a=>a.desesc==='si').length/desAplic.length*100):null;
+  const topMicro=informeTop(cult.map(c=>c.germen));
+  const topATB=informeTopByDDD(cons);
+  const mdr=cult.filter(c=>['KPC','NDM','VIM','OXA','XDR'].includes(c.mecanismo));
+  const ahMes=(estado.ahorros||[]).filter(a=>a.fecha&&a.fecha.startsWith(mes));
+  const ahTot=ahMes.reduce((s,a)=>s+(a.ahorro||0),0);
+  const compMes=(estado.complicaciones||[]).filter(c=>c.fecha&&c.fecha.startsWith(mes));
+  const L=[];
+  L.push('• % AWaRe Acceso: '+(pctAcc!=null?pctAcc+'%':'sin datos'));
+  L.push('• DDD carbapenémicos/100 días-paciente: '+(dddCarba!=null?dddCarba.toFixed(1):'sin datos'));
+  L.push('• % desescalamiento auditado: '+(pctDes!=null?pctDes+'%':'sin datos')+' ('+desAplic.length+' auditorías evaluables)');
+  L.push('• Auditorías realizadas: '+aud.length);
+  L.push('• Top 3 microorganismos: '+(topMicro.length?topMicro.map(x=>x.k+' ('+x.n+')').join(', '):'sin aislamientos'));
+  L.push('• Top 3 antimicrobianos consumidos (DDD): '+(topATB.length?topATB.map(x=>x.k+' ('+x.n.toFixed(1)+')').join(', '):'sin consumo'));
+  L.push('• Alertas MDR activas: '+(mdr.length?mdr.map(c=>c.germen+' ['+c.mecanismo+']').join(', '):'ninguna'));
+  L.push('• Ahorro PROA registrado: '+(ahMes.length?('$ '+Math.round(ahTot).toLocaleString('es-UY')+' en '+ahMes.length+' intervención(es)'):'sin registros'));
+  L.push('• Complicaciones registradas: '+(compMes.length?(compMes.length+' — '+[...new Set(compMes.map(c=>c.tipo))].join(', ')):'ninguna'));
+  const el=document.getElementById('inf-resumen'); if(el) el.value=L.join('\n');
+  generarInforme();
+}
 function generarInforme(){
   const mes = document.getElementById('inf-mes').value;
   const resp = document.getElementById('inf-resp').value||'Equipo PROA';
@@ -3559,6 +3598,14 @@ function generarInforme(){
   const gastoMes = estado.gastos ? estado.gastos.filter(g=>g.mes===mes) : [];
   const gastoTotal = gastoMes.reduce((s,g)=>s+g.total,0);
   const gastoCarba = gastoMes.filter(g=>['Meropenem','Imipenem-cilastatina','Ertapenem'].includes(g.atb)).reduce((s,g)=>s+g.total,0);
+  // BLOQUE 3 — datos adicionales para el informe
+  const resumen = (document.getElementById('inf-resumen')||{}).value||'';
+  const dddCarba = carbaDensidadMes(mes);
+  const topMicro = informeTop(cult.map(c=>c.germen));
+  const topATB = informeTopByDDD(cons);
+  const ahMes = (estado.ahorros||[]).filter(a=>a.fecha&&a.fecha.startsWith(mes));
+  const ahTot = ahMes.reduce((s,a)=>s+(a.ahorro||0),0);
+  const compMes = (estado.complicaciones||[]).filter(c=>c.fecha&&c.fecha.startsWith(mes));
   const [y,m] = mes.split('-');
   const meses=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
   document.getElementById('informe-content').innerHTML = `
@@ -3612,10 +3659,31 @@ function generarInforme(){
         ${mdrCult.map(c=>`<span style="display:inline-block;margin:3px 3px 0 0;padding:2px 8px;background:#fff;border-radius:6px;font-size:12px">${esc(c.germen)} [${esc(c.mecanismo)}] · ${esc(c.servicio)}</span>`).join('')}
       </div>`:''}
 
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:16px">
+        <div style="background:var(--bg);border-radius:10px;padding:14px">
+          <div style="font-size:11px;color:var(--text-muted);font-weight:700;text-transform:uppercase;margin-bottom:6px">DDD carbapenémicos /100 dp</div>
+          <div style="font-size:22px;font-weight:900;color:${dddCarba!=null&&dddCarba>5?'var(--red)':'var(--navy)'}">${dddCarba!=null?dddCarba.toFixed(1):'—'}</div>
+        </div>
+        <div style="background:var(--bg);border-radius:10px;padding:14px">
+          <div style="font-size:11px;color:var(--text-muted);font-weight:700;text-transform:uppercase;margin-bottom:6px">Top 3 microorganismos</div>
+          <div style="font-size:12px;line-height:1.5">${topMicro.length?topMicro.map(x=>esc(x.k)+' <b>('+x.n+')</b>').join('<br>'):'Sin aislamientos'}</div>
+        </div>
+        <div style="background:var(--bg);border-radius:10px;padding:14px">
+          <div style="font-size:11px;color:var(--text-muted);font-weight:700;text-transform:uppercase;margin-bottom:6px">Top 3 antimicrobianos (DDD)</div>
+          <div style="font-size:12px;line-height:1.5">${topATB.length?topATB.map(x=>esc(x.k)+' <b>('+x.n.toFixed(1)+')</b>').join('<br>'):'Sin consumo'}</div>
+        </div>
+      </div>
+      ${ahMes.length?`<div style="background:var(--green-pale,#eafaf1);border-radius:10px;padding:14px;margin-bottom:16px"><strong style="color:var(--green)">💰 Ahorro PROA del período:</strong> $ ${Math.round(ahTot).toLocaleString('es-UY')} en ${ahMes.length} intervención(es).</div>`:''}
+      ${compMes.length?`<div style="background:var(--bg);border-radius:10px;padding:14px;margin-bottom:16px"><strong>⚠ Complicaciones registradas (${compMes.length}):</strong> ${[...new Set(compMes.map(c=>esc(c.tipo)))].join(', ')}.</div>`:''}
+      ${resumen?`
+      <div style="margin-bottom:20px">
+        <div style="font-size:13px;font-weight:700;color:var(--navy);margin-bottom:6px;text-transform:uppercase;letter-spacing:.5px">Resumen del período</div>
+        <div style="font-size:13px;line-height:1.6;padding:12px;background:var(--bg);border-radius:8px">${esc(resumen).replace(/\n/g,'<br>')}</div>
+      </div>`:''}
       ${obs?`
       <div style="margin-bottom:20px">
-        <div style="font-size:13px;font-weight:700;color:var(--navy);margin-bottom:6px;text-transform:uppercase;letter-spacing:.5px">Observaciones y Recomendaciones del Equipo PROA</div>
-        <div style="font-size:13px;line-height:1.6;padding:12px;background:var(--bg);border-radius:8px">${obs.replace(/\n/g,'<br>')}</div>
+        <div style="font-size:13px;font-weight:700;color:var(--navy);margin-bottom:6px;text-transform:uppercase;letter-spacing:.5px">Observaciones adicionales</div>
+        <div style="font-size:13px;line-height:1.6;padding:12px;background:var(--bg);border-radius:8px">${esc(obs).replace(/\n/g,'<br>')}</div>
       </div>`:''}
 
       <div style="font-size:11px;color:var(--text-muted);text-align:center;border-top:1px solid var(--border);padding-top:16px;margin-top:24px">
