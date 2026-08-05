@@ -253,17 +253,80 @@
   .empty-state { text-align: center; padding: 40px 20px; color: var(--text-muted); }
   .empty-state .empty-icon { font-size: 40px; margin-bottom: 12px; opacity: .4; }
   .empty-state p { font-size: 14px; }
+
+  /* ── Tema oscuro (Día/Noche) ── */
+  [data-theme="dark"]{--bg:#0e1621;--surface:#182432;--border:#2a3a4d;--text:#e6edf3;--text-muted:#9fb2c4;--text-light:#7189a0;--green-pale:#12352a;--amber-pale:#3a2f14;--red-pale:#3a1f1c;--blue-pale:#16273f;}
+  /* ── ⋯ menú de acciones ── */
+  .rs-kebab{background:none;border:none;color:#fff;font-size:22px;line-height:1;cursor:pointer;padding:6px 10px;flex-shrink:0}
+  .rs-actions-menu{display:none;position:absolute;top:100%;right:12px;flex-direction:column;align-items:stretch;gap:2px;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:8px;box-shadow:0 12px 34px rgba(0,0,0,.35);z-index:1600;min-width:210px}
+  .rs-actions-menu.open{display:flex}
+  .rs-actions-menu button,.rs-actions-menu label{background:none;border:none;color:var(--text);text-align:left;font-size:13px;font-weight:500;padding:9px 12px;border-radius:7px;cursor:pointer;display:flex;align-items:center;gap:9px;white-space:nowrap;width:100%;box-sizing:border-box;font-family:inherit}
+  .rs-actions-menu button:hover,.rs-actions-menu label:hover{background:var(--bg)}
+  /* ── Login: pulse del ícono ── */
+  @keyframes rsPulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.08);opacity:.82}}
+  .rs-login-icon{animation:rsPulse 1.8s ease-in-out infinite;display:inline-block}
+  /* ── Modales login / aviso legal ── */
+  #rs-legal,#rs-help{align-items:center;justify-content:center}
+  /* ── Fixes de layout móvil ── */
+  @media(max-width:600px){
+    .card table{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}
+    .tab-bar{overflow-x:auto}
+    .tab-btn{white-space:nowrap;flex-shrink:0}
+  }
+  @media(max-width:430px){
+    #prot-scores .card label{align-items:flex-start;line-height:1.4}
+    #prot-scores .card input[type=checkbox]{flex-shrink:0;width:17px;height:17px;margin-top:1px}
+  }
 </style>
 </head>
 <body>
 
+<!-- LOGIN -->
+<div id="rs-login" style="position:fixed;inset:0;z-index:100000;background:linear-gradient(135deg,#0F2545,#1A3A6B);display:flex;align-items:center;justify-content:center;padding:20px">
+  <div style="background:rgba(255,255,255,.06);border:1px solid rgba(42,139,96,.4);border-radius:18px;padding:34px 30px;width:100%;max-width:360px;text-align:center;box-shadow:0 24px 70px rgba(0,0,0,.5);backdrop-filter:blur(10px)">
+    <div class="rs-login-icon" style="font-size:2.7rem;line-height:1;margin-bottom:6px">💊</div>
+    <h1 style="font-size:1.75rem;font-weight:800;color:#2A8B60;letter-spacing:-.5px;margin:0 0 4px">ResistSmart</h1>
+    <div style="font-size:.68rem;font-weight:700;letter-spacing:1.6px;color:rgba(255,255,255,.6);margin-bottom:22px">GESTIÓN DE ANTIBIÓTICOS · CEIBOMED</div>
+    <input type="password" id="rs-login-input" placeholder="Contraseña" onkeydown="if(event.key==='Enter')rsCheckLogin()" style="width:100%;padding:11px 14px;background:rgba(6,20,45,.5);border:1.5px solid rgba(42,139,96,.4);border-radius:8px;font-size:.95rem;outline:none;margin-bottom:12px;text-align:center;letter-spacing:2px;color:#eaf4ff;font-family:inherit">
+    <button onclick="rsCheckLogin()" style="width:100%;padding:11px;background:linear-gradient(135deg,#2A8B60,#1A6B4A);color:#fff;border:none;border-radius:8px;font-size:.95rem;font-weight:700;cursor:pointer">Ingresar</button>
+    <div id="rs-login-error" style="color:#ff8a8a;font-size:.8rem;margin-top:8px;display:none">Contraseña incorrecta</div>
+  </div>
+</div>
+
+<!-- AVISO LEGAL -->
+<div id="rs-legal" style="display:none;position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.62);padding:20px">
+  <div style="background:var(--surface);color:var(--text);max-width:470px;width:100%;border-radius:16px;padding:26px 26px 22px;box-shadow:0 24px 70px rgba(0,0,0,.5);text-align:center;max-height:92vh;overflow:auto;margin:auto">
+    <div style="font-size:2.4rem;line-height:1">🩺</div>
+    <h2 style="font-size:1.18rem;font-weight:800;margin:8px 0 12px;color:var(--text)">⚕️ Aviso Legal</h2>
+    <p style="font-size:.9rem;line-height:1.55;color:var(--text-muted);margin:0 0 16px">Herramienta de apoyo clínico para gestión de antimicrobianos. No reemplaza el juicio clínico del médico ni las guías institucionales vigentes.</p>
+    <div style="text-align:left;display:flex;flex-direction:column;gap:11px;margin-bottom:20px">
+      <div style="font-size:.83rem;line-height:1.5">🔒 Los datos se guardan localmente en este dispositivo. No se transmiten a servidores.</div>
+      <div style="font-size:.83rem;line-height:1.5">⚕️ Los protocolos y recomendaciones son orientativos. Verificá con las guías locales vigentes.</div>
+      <div style="font-size:.83rem;line-height:1.5">📊 Los informes y estadísticas quedan en tu dispositivo. Realizá backups periódicos.</div>
+      <div style="font-size:.83rem;line-height:1.5">🛡️ Los desarrolladores no asumen responsabilidad por decisiones clínicas basadas en este software.</div>
+    </div>
+    <button onclick="rsCloseLegal()" style="width:100%;padding:12px;background:#2A8B60;color:#fff;border:none;border-radius:9px;font-size:.95rem;font-weight:700;cursor:pointer;min-height:44px">✓ Entendido — Continuar</button>
+    <div style="margin-top:14px;font-size:.73rem;color:var(--text-muted)">CeiboMed · Tecnología clínica con raíces</div>
+  </div>
+</div>
+
 <!-- HEADER -->
 <header>
+  <button class="hamburger" onclick="toggleSidebar()" aria-label="Menú">☰</button>
   <div class="logo-badge">🦠</div>
   <div class="logo-text">Resist<span>Smart</span></div>
   <div class="mes-badge" onclick="openMesModal()">📅 <span id="mes-activo-label">Jul 2026</span></div>
   <div class="inst-badge"><span class="inst-name">GREMEDA</span> · Artigas</div>
-  <button class="hamburger" onclick="toggleSidebar()" aria-label="Menú">☰</button>
+  <button class="rs-kebab" onclick="rsActionsToggle()" aria-label="Más acciones" title="Más acciones">⋮</button>
+  <div class="rs-actions-menu" id="rsActionsMenu">
+    <button onclick="rsActionsClose();goTo('equipo')">👨‍⚕️ Médico</button>
+    <button onclick="rsActionsClose();goTo('config')">✏️ Centro</button>
+    <button onclick="rsActionsClose();toggleTheme()">🌓 Día/Noche</button>
+    <label onclick="rsActionsClose()">⬆️ Importar<input type="file" accept=".json" style="display:none" onchange="importarDatos(this)"></label>
+    <button onclick="rsActionsClose();exportarTodo()">⬇️ Exportar</button>
+    <button onclick="rsActionsClose();goTo('ayuda')">❓ Ayuda</button>
+    <button onclick="rsActionsClose();rsLogout()">🔒 Cerrar sesión</button>
+  </div>
 </header>
 <div class="sidebar-overlay" id="sidebar-overlay" onclick="closeSidebar()"></div>
 
@@ -2624,6 +2687,25 @@ function goTo(page){
   if(page==='equipo') renderEquipo();
   if(page==='informe') {}
 }
+
+/* ── Login + Aviso Legal + tema Día/Noche + menú ⋯ ── */
+var RS_PASS='resistsmart1';
+function rsShowLegal(){var m=document.getElementById('rs-legal');if(m)m.style.display='flex';}
+function rsCloseLegal(){var m=document.getElementById('rs-legal');if(m)m.style.display='none';}
+function rsCheckLogin(){var i=document.getElementById('rs-login-input');if(i&&i.value===RS_PASS){document.getElementById('rs-login').style.display='none';try{localStorage.setItem('resistsmart_auth','1');}catch(e){}rsShowLegal();}else{var e=document.getElementById('rs-login-error');if(e)e.style.display='block';if(i){i.value='';i.focus();}}}
+function rsLogout(){try{localStorage.removeItem('resistsmart_auth');}catch(e){}rsActionsClose();rsCloseLegal();var l=document.getElementById('rs-login');if(l)l.style.display='flex';var i=document.getElementById('rs-login-input');if(i){i.value='';setTimeout(function(){try{i.focus();}catch(e){}},120);}}
+function toggleTheme(){var d=document.documentElement;var dark=d.getAttribute('data-theme')==='dark';if(dark)d.removeAttribute('data-theme');else d.setAttribute('data-theme','dark');try{localStorage.setItem('resistsmart_theme',dark?'light':'dark');}catch(e){}}
+function rsActionsToggle(){var m=document.getElementById('rsActionsMenu');if(m)m.classList.toggle('open');}
+function rsActionsClose(){var m=document.getElementById('rsActionsMenu');if(m)m.classList.remove('open');}
+window.rsCheckLogin=rsCheckLogin;window.rsCloseLegal=rsCloseLegal;window.rsShowLegal=rsShowLegal;window.rsLogout=rsLogout;window.toggleTheme=toggleTheme;window.rsActionsToggle=rsActionsToggle;window.rsActionsClose=rsActionsClose;
+(function rsInit(){
+  try{ if(localStorage.getItem('resistsmart_theme')==='dark') document.documentElement.setAttribute('data-theme','dark'); }catch(e){}
+  try{
+    if(localStorage.getItem('resistsmart_auth')==='1'){ var l=document.getElementById('rs-login'); if(l)l.style.display='none'; rsShowLegal(); }
+    else { setTimeout(function(){ var i=document.getElementById('rs-login-input'); if(i){try{i.focus();}catch(e){}} },200); }
+  }catch(e){}
+  document.addEventListener('click',function(e){ var m=document.getElementById('rsActionsMenu'); if(!m||!m.classList.contains('open'))return; if(e.target.closest&&(e.target.closest('.rs-kebab')||e.target.closest('#rsActionsMenu')))return; m.classList.remove('open'); });
+})();
 
 // BLOQUE 2 — nombre de institución configurable (fallback "Mi Institución")
 function instName(){ return ((estado.config&&estado.config.inst)||'').trim() || 'Mi Institución'; }
